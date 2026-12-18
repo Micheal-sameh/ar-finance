@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { BookOpen, PiggyBank, Receipt, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { BookOpen, PiggyBank, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
 import { Card } from '@/Components/ui/Card';
@@ -82,27 +82,26 @@ export default function PlatformDashboard({ summary, baseCurrency }: Props) {
                 </div>
                 <div className="col-12 col-sm-6 col-xl-3">
                     <StatCard
-                        label="Receivables (AR)"
-                        value={money(summary.totals.receivables, baseCurrency)}
-                        sub="Outstanding from clients"
-                        icon={<Receipt size={20} />}
-                        color="info"
+                        label="Revenue (This Month)"
+                        value={money(summary.totals.revenue_month, baseCurrency)}
+                        sub="Earned this month"
+                        icon={<TrendingUp size={20} />}
+                        color="success"
                     />
                 </div>
                 <div className="col-12 col-sm-6 col-xl-3">
                     <StatCard
-                        label="Payables (AP)"
-                        value={money(summary.totals.payables, baseCurrency)}
-                        sub="Owed to vendors"
-                        icon={<PiggyBank size={20} />}
-                        color="warning"
+                        label="Expenses (This Month)"
+                        value={money(summary.totals.expenses_month, baseCurrency)}
+                        sub="Spent this month"
+                        icon={<TrendingDown size={20} />}
+                        color="danger"
                     />
                 </div>
                 <div className="col-12 col-sm-6 col-xl-3">
                     <StatCard
                         label="Net Profit (This Month)"
                         value={money(summary.totals.net_profit_month, baseCurrency)}
-                        sub={`Revenue ${summary.totals.revenue_month.toLocaleString(undefined, { maximumFractionDigits: 0 })} · Expenses ${summary.totals.expenses_month.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
                         icon={netProfitPositive ? <TrendingUp size={20} /> : <TrendingDown size={20} />}
                         color={netProfitPositive ? 'success' : 'danger'}
                     />
