@@ -13,8 +13,15 @@ FROM php:8.3.36-fpm-alpine
 
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/bin/
 
+# The default Alpine CDN is very slow from the production server (~40 KB/s vs
+# ~120 KB/s for this mirror). Override with --build-arg APK_MIRROR=... if needed.
+ARG APK_MIRROR=mirrors.dotsrc.org
+
+# gd is built by hand with only JPEG + FreeType: install-php-extensions would
+# also pull AVIF/WebP/XPM/X11 build dependencies the app does not use.
 RUN --mount=type=cache,target=/var/cache/apk \
-    apk add \
+    sed -i "s#dl-cdn.alpinelinux.org#${APK_MIRROR}#g" /etc/apk/repositories \
+    && apk add \
         bash \
         curl \
         git \
@@ -26,14 +33,21 @@ RUN --mount=type=cache,target=/var/cache/apk \
         libjpeg-turbo \
         freetype \
         supervisor \
+    && apk add --virtual .build-deps \
+        $PHPIZE_DEPS \
+        libpng-dev \
+        libjpeg-turbo-dev \
+        freetype-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" gd \
     && install-php-extensions \
         pdo_mysql \
         mbstring \
         bcmath \
         zip \
         intl \
-        gd \
         exif \
         pcntl \
         opcache \
-        redis
+        redis \
+    && apk del .build-deps
