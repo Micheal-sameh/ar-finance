@@ -6,8 +6,10 @@
 FROM composer:2 AS vendor-deps
 WORKDIR /build
 COPY composer.json composer.lock ./
+# Composer's per-download curl timeout is max(default_socket_timeout, 300s); the
+# 46 MB mpdf zip from GitHub can exceed 300s on a slow link, so raise it.
 RUN --mount=type=cache,target=/tmp/cache \
-    composer install \
+    php -d default_socket_timeout=1800 /usr/bin/composer install \
         --no-dev \
         --no-scripts \
         --no-autoloader \
