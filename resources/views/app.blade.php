@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
         <meta name="theme-color" content="#52758A">
         <meta name="color-scheme" content="light">
@@ -18,11 +18,14 @@
         <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=2">
         <link rel="manifest" href="/manifest.webmanifest">
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
+        <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         {{-- iOS shows these (not the page) while a home-screen app launches; without them it is a black screen. Generated: white + centred logo, one per device size (css width, css height, pixel ratio). --}}
         @foreach ([[440, 956, 3], [402, 874, 3], [430, 932, 3], [393, 852, 3], [428, 926, 3], [390, 844, 3], [375, 812, 3], [414, 896, 3], [414, 896, 2], [414, 736, 3], [375, 667, 2], [320, 568, 2], [834, 1194, 2], [1024, 1366, 2], [820, 1180, 2], [810, 1080, 2], [768, 1024, 2], [834, 1112, 2]] as [$width, $height, $ratio])
-            <link rel="apple-touch-startup-image" href="/splash/splash-{{ $width * $ratio }}x{{ $height * $ratio }}.png" media="(device-width: {{ $width }}px) and (device-height: {{ $height }}px) and (-webkit-device-pixel-ratio: {{ $ratio }}) and (orientation: portrait)">
+        @foreach (['light', 'dark'] as $mode)
+            <link rel="apple-touch-startup-image" href="/splash/splash-{{ $width * $ratio }}x{{ $height * $ratio }}.png" media="(device-width: {{ $width }}px) and (device-height: {{ $height }}px) and (-webkit-device-pixel-ratio: {{ $ratio }}) and (orientation: portrait) and (prefers-color-scheme: {{ $mode }})">
+        @endforeach
         @endforeach
         <meta name="apple-mobile-web-app-title" content="AR finance">
 
