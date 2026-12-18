@@ -8,6 +8,7 @@ import { route as routeFn } from 'ziggy-js';
 import { ConfirmProvider } from '@/Components/ui/ConfirmProvider';
 import { AppLayout } from '@/Layouts/AppLayout';
 import { setApiTenant } from '@/lib/api';
+import '@/lib/pwaInstall';
 
 declare global {
     const route: typeof routeFn;

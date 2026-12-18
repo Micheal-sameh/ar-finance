@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
+import { InstallPrompt } from '@/Components/layout/InstallPrompt';
 import { Sidebar } from '@/Components/layout/Sidebar';
 import { Topbar } from '@/Components/layout/Topbar';
 
@@ -71,6 +72,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                     </main>
                 </div>
             </div>
+            <InstallPrompt />
         </div>
     );
 }
