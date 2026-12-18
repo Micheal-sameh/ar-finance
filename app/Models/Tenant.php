@@ -28,6 +28,12 @@ class Tenant extends Model
         'modules' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        // The unique treasury_slot column is what guarantees a single treasury.
+        static::saving(fn (Tenant $tenant) => $tenant->treasury_slot = $tenant->is_treasury ? true : null);
+    }
+
     public function hasModule(TenantModule $module): bool
     {
         return in_array($module->value, $this->modules ?? [], true);

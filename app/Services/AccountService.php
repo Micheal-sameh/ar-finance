@@ -320,6 +320,10 @@ class AccountService
             throw AccountInUseException::hasChildren($account->code);
         }
 
+        if ($this->accounts->isUsedByTreasuryTransfer($account)) {
+            throw AccountInUseException::usedByTreasuryTransfer($account->code);
+        }
+
         $this->accounts->delete($account);
     }
 }

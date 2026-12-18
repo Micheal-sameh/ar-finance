@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Repositories\Contracts\AccountRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class EloquentAccountRepository implements AccountRepositoryInterface
 {
@@ -86,5 +87,22 @@ class EloquentAccountRepository implements AccountRepositoryInterface
     public function hasChildren(Account $account): bool
     {
         return $account->children()->exists();
+    }
+
+    public function isLinkedToSetup(int $accountId): bool
+    {
+        return DB::table('gl_mappings')->where('account_id', $accountId)->exists()
+            || DB::table('bank_accounts')->where('account_id', $accountId)->exists()
+            || DB::table('payment_accounts')->where('account_id', $accountId)->exists();
+    }
+
+    public function isUsedByTreasuryTransfer(Account $account): bool
+    {
+        return DB::table('treasury_transfers')
+            ->where(fn ($query) => $query
+                ->where('tenant_account_id', $account->id)
+                ->orWhere('treasury_account_id', $account->id)
+                ->orWhere('counter_account_id', $account->id))
+            ->exists();
     }
 }

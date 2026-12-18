@@ -165,12 +165,15 @@ class RolePermissionSeeder extends Seeder
         $portalManager->syncPermissions(self::PERMISSIONS);
 
         $superAdmin = Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web']);
-        $superAdmin->syncPermissions(array_diff(self::PERMISSIONS, ['platform.access', 'tenants.manage']));
+        // treasury.manage (accepting, funding, moving the treasurer's money) is
+        // held only by the Treasurer and the platform roles, so a tenant's own
+        // admins can ask the treasury for money but never decide it.
+        $superAdmin->syncPermissions(array_diff(self::PERMISSIONS, ['platform.access', 'tenants.manage', 'treasury.manage']));
 
         // Admin = all modules except Users — user management (status,
         // role visibility) is reserved for Super Admin.
         $admin = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
-        $admin->syncPermissions(array_diff(self::PERMISSIONS, ['users.view', 'users.manage', 'platform.access', 'tenants.manage']));
+        $admin->syncPermissions(array_diff(self::PERMISSIONS, ['users.view', 'users.manage', 'platform.access', 'tenants.manage', 'treasury.manage']));
 
         $accountant = Role::firstOrCreate(['name' => 'Accountant', 'guard_name' => 'web']);
         $accountant->syncPermissions(self::ACCOUNTANT_PERMISSIONS);

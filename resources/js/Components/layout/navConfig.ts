@@ -112,6 +112,7 @@ export const navConfig: NavConfigGroup[] = [
         items: [
             { label: 'Dashboard', routeName: 'platform.dashboard', icon: Globe },
             { label: 'Services', routeName: 'platform.tenants.index', icon: Building2 },
+            { label: 'Treasury', routeName: 'treasury.index', icon: Vault },
         ],
     },
     {

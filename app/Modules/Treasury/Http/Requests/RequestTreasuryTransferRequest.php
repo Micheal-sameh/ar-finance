@@ -29,7 +29,7 @@ class RequestTreasuryTransferRequest extends FormRequest
                 TreasuryTransferType::Repayment->value,
             ])],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999999'],
-            'transfer_date' => ['required', 'date', 'before_or_equal:today'],
+            'transfer_date' => ['required', 'date', 'after_or_equal:2000-01-01', 'before_or_equal:today'],
             'tenant_account_id' => ['required', new ExistsInTenant('accounts')],
             'reference' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],

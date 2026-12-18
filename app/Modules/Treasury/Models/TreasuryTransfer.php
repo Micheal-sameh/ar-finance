@@ -3,6 +3,7 @@
 namespace App\Modules\Treasury\Models;
 
 use App\Models\Account;
+use App\Models\AuditLog;
 use App\Models\Concerns\Auditable;
 use App\Models\Tenant;
 use App\Models\User;
@@ -52,11 +53,41 @@ class TreasuryTransfer extends Model
     ];
 
     /**
+     * A transfer is part of both books, so its audit trail is written to the
+     * treasury's log and to the depositing tenant's, instead of only to the
+     * tenant (which would hide the treasurer's own accepts and voids).
+     */
+    protected function recordAudit(string $action, ?array $before, ?array $after): void
+    {
+        foreach (array_unique(array_filter([$this->treasury_tenant_id, $this->tenant_id])) as $tenantId) {
+            AuditLog::create([
+                'tenant_id' => $tenantId,
+                'user_id' => auth()->id(),
+                'auditable_type' => static::class,
+                'auditable_id' => $this->getKey(),
+                'action' => $action,
+                'before' => $before,
+                'after' => $after,
+            ]);
+        }
+    }
+
+    /**
      * What was actually posted (or, until accepted, what was asked for).
      */
     public function amount(): float
     {
         return (float) ($this->accepted_amount ?? $this->requested_amount);
+    }
+
+    /**
+     * The tenant whose books a decision on this transfer is made in — the
+     * treasury's, not the depositing tenant's (used by EnsureTenantContext
+     * for a Platform Admin acting without a switched-in tenant).
+     */
+    public function actingTenantId(): int
+    {
+        return $this->treasury_tenant_id;
     }
 
     public function tenant(): BelongsTo

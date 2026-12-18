@@ -10,7 +10,8 @@ use App\Support\TenantContext;
  * The treasury tenant's treasurer manages (accepts, funds, moves); any other
  * tenant's admins can only ask. The tenant being acted in decides which of
  * the two this is, not the user's role, so a Super Admin of an ordinary
- * tenant can never accept their own request.
+ * tenant can never accept their own request. Platform users are the exception:
+ * they can do everything.
  */
 class TreasuryTransferPolicy
 {
@@ -31,6 +32,14 @@ class TreasuryTransferPolicy
 
     public function manage(User $user): bool
     {
-        return $user->can('treasury.manage') && (bool) app(TenantContext::class)->tenant()?->is_treasury;
+        $tenant = app(TenantContext::class)->tenant();
+
+        // Platform users can do anything: they manage from the treasury's side
+        // (or with no service switched in), and only ask while inside another one.
+        if ($user->isPlatformAdmin()) {
+            return $tenant === null || $tenant->is_treasury;
+        }
+
+        return $user->can('treasury.manage') && (bool) $tenant?->is_treasury;
     }
 }

@@ -29,18 +29,19 @@ class TreasuryController extends Controller
     public function index(ListTreasuryTransfersRequest $request): Response
     {
         $filters = $request->filters();
+        $canManage = $request->user()->can('manage', TreasuryTransfer::class);
 
         return Inertia::render('Treasury/Index', [
             'summary' => $this->treasury->dashboard(),
             'transfers' => $this->treasury->paginate($filters)
-                ->through(fn (TreasuryTransfer $transfer) => (new TreasuryTransferResource($transfer))->resolve()),
+                ->through(fn (TreasuryTransfer $transfer) => (new TreasuryTransferResource($transfer, $canManage))->resolve()),
             'filters' => $filters,
             'options' => $this->treasury->formOptions() + [
                 'types' => array_map(fn (TreasuryTransferType $type) => ['value' => $type->value, 'label' => $type->label()], TreasuryTransferType::cases()),
                 'statuses' => array_map(fn (TreasuryTransferStatus $status) => ['value' => $status->value, 'label' => $status->label()], TreasuryTransferStatus::cases()),
             ],
             'canRequest' => $request->user()->can('request', TreasuryTransfer::class),
-            'canManage' => $request->user()->can('manage', TreasuryTransfer::class),
+            'canManage' => $canManage,
         ]);
     }
 
@@ -80,7 +81,7 @@ class TreasuryController extends Controller
     public function accept(AcceptTreasuryTransferRequest $request, TreasuryTransfer $treasuryTransfer): RedirectResponse
     {
         try {
-            $this->treasury->accept($treasuryTransfer->id, $request->acceptedAmount(), $request->treasuryAccountId(), $request->user());
+            $this->treasury->accept($treasuryTransfer->id, $request->acceptedAmount(), $request->treasuryAccountId(), $request->user(), $request->transferDate());
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }

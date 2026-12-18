@@ -27,7 +27,19 @@ class EnsureTenantContext
 
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $this->tenantContext->isPlatformAdmin() || $this->tenantContext->isImpersonating()) {
+        if (! $this->tenantContext->isPlatformAdmin()) {
+            return $next($request);
+        }
+
+        // Treasury decisions are made in the treasury's books, even while the
+        // Platform user is switched into some other service.
+        $treasuryId = $this->treasuryTenantOfRoute($request);
+
+        if ($treasuryId !== null) {
+            return $this->tenantContext->runAs($treasuryId, fn () => $next($request));
+        }
+
+        if ($this->tenantContext->isImpersonating()) {
             return $next($request);
         }
 
@@ -49,6 +61,28 @@ class EnsureTenantContext
     }
 
     /**
+     * The treasury routes that act as the treasurer (everything except asking
+     * for a transfer, which is a service's own action). The index is the
+     * treasurer's page unless a service is switched in, which shows that
+     * service's own requests instead.
+     */
+    private function treasuryTenantOfRoute(Request $request): ?int
+    {
+        $name = (string) $request->route()?->getName();
+
+        if (! str_starts_with($name, 'treasury.') || $name === 'treasury.request') {
+            return null;
+        }
+
+        if ($name === 'treasury.index' && $this->tenantContext->isImpersonating()) {
+            return null;
+        }
+
+        return $this->tenantOfBoundRecord($request)
+            ?? Tenant::query()->where('is_treasury', true)->where('is_active', true)->value('id');
+    }
+
+    /**
      * Route model binding is unscoped for a Platform Admin with no active
      * tenant (TenantScope skips), so any bound record from any service
      * resolves — its tenant_id is the tenant to act as.
@@ -56,6 +90,11 @@ class EnsureTenantContext
     private function tenantOfBoundRecord(Request $request): ?int
     {
         foreach ($request->route()?->parameters() ?? [] as $parameter) {
+            // A record that sits in two ledgers says which one decisions are made in.
+            if ($parameter instanceof Model && method_exists($parameter, 'actingTenantId')) {
+                return $parameter->actingTenantId();
+            }
+
             if ($parameter instanceof Model && $parameter->getAttribute('tenant_id') !== null) {
                 return (int) $parameter->getAttribute('tenant_id');
             }

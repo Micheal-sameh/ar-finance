@@ -34,4 +34,16 @@ interface AccountRepositoryInterface
     public function hasJournalLines(Account $account): bool;
 
     public function hasChildren(Account $account): bool;
+
+    /**
+     * True when a treasury transfer (even one never posted, such as a
+     * rejected request) still points at the account.
+     */
+    public function isUsedByTreasuryTransfer(Account $account): bool;
+
+    /**
+     * True when a GL mapping, bank account or payment account is built on the
+     * account id, whichever tenant owns it.
+     */
+    public function isLinkedToSetup(int $accountId): bool;
 }

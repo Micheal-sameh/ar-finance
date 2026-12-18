@@ -26,7 +26,12 @@ interface Props {
     canManage: boolean;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+/** Today in the browser's own time zone — toISOString() is UTC and gives yesterday in Cairo after midnight. */
+const today = () => {
+    const now = new Date();
+
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
 
 const STATUS_VARIANT: Record<TreasuryTransferStatus, Variant> = {
     requested: 'warning',
@@ -64,7 +69,7 @@ export default function TreasuryIndex({ summary, transfers, filters, options, ca
     const requestForm = useForm({ type: 'deposit', amount: '', transfer_date: today(), tenant_account_id: defaultAccount as number | '', reference: '', notes: '' });
     const fundForm = useForm({ tenant_id: '' as number | '', amount: '', transfer_date: today(), treasury_account_id: firstLocation as number | '', reference: '', notes: '' });
     const moveForm = useForm({ amount: '', transfer_date: today(), treasury_account_id: firstLocation as number | '', counter_account_id: (options.locations[1]?.id ?? '') as number | '', reference: '', notes: '' });
-    const acceptForm = useForm({ accepted_amount: '', treasury_account_id: firstLocation as number | '' });
+    const acceptForm = useForm({ accepted_amount: '', treasury_account_id: firstLocation as number | '', transfer_date: today() });
     const rejectForm = useForm({ reason: '' });
 
     const hasFilters = Object.values(filterValues).some((value) => value !== '');
@@ -94,6 +99,13 @@ export default function TreasuryIndex({ summary, transfers, filters, options, ca
         requestForm.clearErrors();
         fundForm.clearErrors();
         moveForm.clearErrors();
+
+        // The form's defaults were fixed when the page first rendered; fill any that were empty then.
+        if (requestForm.data.tenant_account_id === '' && options.accounts.length > 0) requestForm.setData('tenant_account_id', defaultAccount);
+        if (fundForm.data.treasury_account_id === '' && options.locations.length > 0) fundForm.setData('treasury_account_id', firstLocation);
+        if (moveForm.data.treasury_account_id === '' && options.locations.length > 0) moveForm.setData('treasury_account_id', firstLocation);
+        if (moveForm.data.counter_account_id === '' && options.locations[1]) moveForm.setData('counter_account_id', options.locations[1].id);
+
         setModal(next);
     }
 
@@ -117,7 +129,7 @@ export default function TreasuryIndex({ summary, transfers, filters, options, ca
 
     function openAccept(transfer: TreasuryTransfer) {
         setFormError(null);
-        acceptForm.setData({ accepted_amount: transfer.requested_amount, treasury_account_id: firstLocation });
+        acceptForm.setData({ accepted_amount: transfer.requested_amount, treasury_account_id: firstLocation, transfer_date: transfer.transfer_date });
         setAcceptTarget(transfer);
     }
 
@@ -258,6 +270,11 @@ export default function TreasuryIndex({ summary, transfers, filters, options, ca
                                                 </Table.Cell>
                                                 <Table.Cell className="pe-3">
                                                     <Badge variant={position.matches ? 'success' : 'danger'}>{position.matches ? 'Agrees' : 'Does not agree'}</Badge>
+                                                    {!position.matches && (
+                                                        <div style={{ color: 'var(--af-label)', fontSize: '12px', marginTop: '4px' }}>
+                                                            Tenant shows {position.tenant_due_from === null ? 'no mapping' : <MoneyDisplay amount={position.tenant_due_from} currency="" />} due from / {position.tenant_due_to === null ? 'no mapping' : <MoneyDisplay amount={position.tenant_due_to} currency="" />} due to
+                                                        </div>
+                                                    )}
                                                 </Table.Cell>
                                             </Table.Row>
                                         ))}
@@ -528,6 +545,7 @@ export default function TreasuryIndex({ summary, transfers, filters, options, ca
                         'The safe or bank account the money goes into, or comes out of for a withdrawal.',
                         acceptForm.errors.treasury_account_id,
                     )}
+                    <Input type="date" label={acceptTarget?.type === 'withdrawal' ? 'Date paid' : 'Date received'} help={acceptTarget?.type === 'withdrawal' ? 'The day the money really left the safe or bank. It is the date on the entries in both books. The safe or bank must hold enough on this day and every day after it.' : 'The day the money really changed hands. It is the date on the entries in both books.'} max={today()} value={acceptForm.data.transfer_date} onChange={(e) => acceptForm.setData('transfer_date', e.target.value)} error={acceptForm.errors.transfer_date} />
                 </form>
             </Modal>
 

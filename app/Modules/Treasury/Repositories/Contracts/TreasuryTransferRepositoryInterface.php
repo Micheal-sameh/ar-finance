@@ -35,6 +35,23 @@ interface TreasuryTransferRepositoryInterface
 
     public function treasuryTenant(): ?Tenant;
 
+    public function findTenant(?int $id): ?Tenant;
+
+    /**
+     * Base currency of each tenant id given, keyed by tenant id.
+     *
+     * @param  array<int, int>  $tenantIds
+     * @return array<int, string>
+     */
+    public function baseCurrencies(array $tenantIds): array;
+
+    /**
+     * True while the treasury still has requests waiting for a decision or
+     * money it holds for, or has advanced to, any tenant — the books that
+     * would be stranded if it stopped being the treasury.
+     */
+    public function hasOpenBusiness(int $treasuryTenantId): bool;
+
     /**
      * Money the treasury currently holds for a tenant: accepted deposits
      * minus accepted withdrawals.
@@ -58,6 +75,12 @@ interface TreasuryTransferRepositoryInterface
      * Raw posted debit minus credit of one account, whichever tenant owns it.
      */
     public function ledgerBalance(int $accountId): float;
+
+    /**
+     * The lowest end-of-day balance (debit minus credit) the account has on
+     * $date or any day after it — what is safely spendable on $date.
+     */
+    public function lowestBalanceFrom(int $accountId, string $date): float;
 
     /**
      * Every journal entry posted for the transfer, in both ledgers.

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Tenants;
 
 use App\Enums\TenantModule;
 use App\Models\Tenant;
+use App\Modules\Treasury\Repositories\Contracts\TreasuryTransferRepositoryInterface;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -34,6 +35,11 @@ class SaveTenantRequest extends FormRequest
 
                 if ($value && $otherTreasury) {
                     $fail('Another tenant is already the treasury — only one tenant can be.');
+                }
+
+                // Waiting requests and money still held or advanced belong to this treasury's books; moving the role would strand them.
+                if (! $value && $tenant?->is_treasury && app(TreasuryTransferRepositoryInterface::class)->hasOpenBusiness($tenant->id)) {
+                    $fail('This tenant is the treasury and still has pending requests or money held for, or advanced to, other tenants — settle them before it stops being the treasury.');
                 }
             }],
             'modules' => ['nullable', 'array'],

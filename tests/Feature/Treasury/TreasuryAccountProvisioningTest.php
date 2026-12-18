@@ -139,6 +139,47 @@ class TreasuryAccountProvisioningTest extends TestCase
         $this->assertTrue(str_starts_with($receivable->code, '1'));
     }
 
+    public function test_an_unposted_account_that_is_mapped_is_never_turned_into_a_parent(): void
+    {
+        $tenant = $this->tenant('church');
+        $payable = Account::query()->withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('code', '2200')->first();
+        GlMapping::create(['tenant_id' => $tenant->id, 'role' => GlMappingRole::Payable->value, 'account_id' => $payable->id]);
+
+        app(TreasuryAccountProvisioner::class)->provision($tenant);
+
+        $this->assertFalse($payable->children()->exists());
+        $this->assertNull($this->mappedAccount($tenant, GlMappingRole::TreasuryPayable)->parent_id);
+        $this->assertSame($payable->id, $this->mappedAccount($tenant, GlMappingRole::Payable)->id);
+    }
+
+    public function test_a_full_parent_falls_back_to_a_free_top_level_code_instead_of_colliding(): void
+    {
+        $tenant = $this->tenant('church');
+
+        foreach (range(1210, 1290, 10) as $code) {
+            Account::create(['tenant_id' => $tenant->id, 'code' => (string) $code, 'name' => "Taken {$code}", 'type' => AccountType::Asset, 'normal_balance' => 'debit', 'parent_id' => Account::query()->withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('code', '1200')->value('id')]);
+        }
+
+        app(TreasuryAccountProvisioner::class)->provision($tenant);
+
+        $codes = Account::query()->withoutGlobalScopes()->where('tenant_id', $tenant->id)->pluck('code');
+        $this->assertSame($codes->count(), $codes->unique()->count());
+        $this->assertNull($this->mappedAccount($tenant, GlMappingRole::TreasuryReceivable)->parent_id);
+        $this->assertTrue(str_starts_with($this->mappedAccount($tenant, GlMappingRole::TreasuryReceivable)->code, '19'));
+    }
+
+    public function test_a_group_account_is_not_reused_as_the_treasury_cash_account(): void
+    {
+        $tenant = $this->tenant('church');
+        $group = Account::create(['tenant_id' => $tenant->id, 'code' => '1250', 'name' => 'Cash group', 'type' => AccountType::Asset, 'normal_balance' => 'debit']);
+        Account::create(['tenant_id' => $tenant->id, 'code' => '1255', 'name' => 'Cash drawer', 'type' => AccountType::Asset, 'normal_balance' => 'debit', 'parent_id' => $group->id]);
+        GlMapping::create(['tenant_id' => $tenant->id, 'role' => GlMappingRole::DonationCashPayment->value, 'account_id' => $group->id]);
+
+        app(TreasuryAccountProvisioner::class)->provision($tenant);
+
+        $this->assertNotSame($group->id, $this->mappedAccount($tenant, GlMappingRole::TreasuryCash)->id);
+    }
+
     public function test_the_command_provisions_every_tenant_and_skips_what_exists(): void
     {
         $church = $this->tenant('church');

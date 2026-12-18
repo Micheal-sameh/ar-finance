@@ -7,6 +7,8 @@ use App\Enums\GlMappingRole;
 use App\Models\Account;
 use App\Models\GlMapping;
 use App\Models\Tenant;
+use App\Repositories\Contracts\AccountRepositoryInterface;
+use RuntimeException;
 
 /**
  * Makes sure a tenant has the ledger accounts the treasury posts to, and
@@ -19,6 +21,8 @@ use App\Models\Tenant;
  */
 class TreasuryAccountProvisioner
 {
+    public function __construct(private readonly AccountRepositoryInterface $accounts) {}
+
     /**
      * What each role needs: the account to create when nothing suitable exists.
      *
@@ -76,17 +80,17 @@ class TreasuryAccountProvisioner
         }
 
         $definition = self::DEFINITIONS[$role->value];
-        $existing = $role === GlMappingRole::TreasuryCash ? $this->existingCashAccount($tenant) : null;
-        $existing ??= $this->accountNamed($tenant, $definition['name'], $definition['type']);
+        $account = $role === GlMappingRole::TreasuryCash ? $this->existingCashAccount($tenant) : null;
+        $account ??= $this->accountNamed($tenant, $definition['name'], $definition['type']);
         $created = false;
 
-        if ($existing === null) {
-            $existing = $this->ensureAccount($tenant, $definition, $created);
+        if ($account === null) {
+            $account = $this->ensureAccount($tenant, $definition, $created);
         }
 
-        GlMapping::query()->withoutGlobalScopes()->create(['tenant_id' => $tenant->id, 'role' => $role->value, 'account_id' => $existing->id]);
+        GlMapping::query()->withoutGlobalScopes()->create(['tenant_id' => $tenant->id, 'role' => $role->value, 'account_id' => $account->id]);
 
-        return ['role' => $role->value, 'status' => $created ? 'created' : 'linked', 'account' => "{$existing->code} {$existing->name}"];
+        return ['role' => $role->value, 'status' => $created ? 'created' : 'linked', 'account' => "{$account->code} {$account->name}"];
     }
 
     private function existingCashAccount(Tenant $tenant): ?Account
@@ -95,7 +99,7 @@ class TreasuryAccountProvisioner
             $accountId = GlMapping::query()->withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('role', $role->value)->value('account_id');
             $account = $accountId ? Account::query()->withoutGlobalScopes()->find($accountId) : null;
 
-            if ($account !== null && $account->type === AccountType::Asset && $account->is_active) {
+            if ($account !== null && $account->type === AccountType::Asset && $account->is_active && ! $account->children()->exists()) {
                 return $account;
             }
         }
@@ -118,6 +122,8 @@ class TreasuryAccountProvisioner
      * Finds the account by name or creates it under its usual parent.
      *
      * @param  array{name: string, type: AccountType, parent: string}  $definition
+     *
+     * @throws RuntimeException
      */
     private function ensureAccount(Tenant $tenant, array $definition, bool &$created = false): Account
     {
@@ -129,10 +135,16 @@ class TreasuryAccountProvisioner
 
         $created = true;
         $parent = $this->usableParent($tenant, $definition['parent'], $definition['type']);
+        $code = $parent !== null ? $this->freeNestedCode($tenant, $definition['parent']) : null;
+
+        if ($code === null) {
+            $parent = null;
+            $code = $this->freeTopLevelCode($tenant, $definition['parent']);
+        }
 
         return Account::query()->withoutGlobalScopes()->create([
             'tenant_id' => $tenant->id,
-            'code' => $this->freeCode($tenant, $definition['parent'], $parent !== null),
+            'code' => $code,
             'name' => $definition['name'],
             'type' => $definition['type'],
             'normal_balance' => $definition['type']->defaultNormalBalance(),
@@ -144,40 +156,64 @@ class TreasuryAccountProvisioner
     }
 
     /**
-     * The parent to nest under — only when it is a real grouping account of
-     * the right type. An account that already carries postings is never made
-     * a parent, because a parent can no longer be posted to.
+     * The parent to nest under — only when it is a grouping account of the
+     * right type. A leaf is never turned into a parent if it carries postings
+     * or is in use (GL mapping, bank account, payment account): a parent can
+     * no longer be posted to, which would break whatever uses it.
      */
     private function usableParent(Tenant $tenant, string $code, AccountType $type): ?Account
     {
         $parent = Account::query()->withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('code', $code)->first();
 
-        if ($parent === null || $parent->type !== $type || $parent->journalLines()->exists()) {
+        if ($parent === null || $parent->type !== $type) {
             return null;
         }
 
-        return $parent;
+        if ($parent->children()->exists()) {
+            return $parent;
+        }
+
+        $inUse = $parent->journalLines()->exists()
+            || $this->accounts->isLinkedToSetup($parent->id);
+
+        return $inUse ? null : $parent;
     }
 
     /**
-     * Next unused code. Nested accounts follow the chart convention (a child
-     * of 1200 is 1210, 1220, …); un-nested ones count up from the parent's
-     * thousand (1900, 1910, …) so they stay in the right section.
+     * Next unused child code following the chart convention (a child of 1200
+     * is 1210, 1220, …), or null when the parent has no free slot left.
      */
-    private function freeCode(Tenant $tenant, string $parentCode, bool $nested): string
+    private function freeNestedCode(Tenant $tenant, string $parentCode): ?string
     {
         $taken = Account::query()->withoutGlobalScopes()->where('tenant_id', $tenant->id)->pluck('code')->all();
-        $base = (int) $parentCode;
-        $candidates = $nested
-            ? range($base + 10, $base + 90, 10)
-            : range(((int) floor($base / 1000) * 1000) + 900, ((int) floor($base / 1000) * 1000) + 990, 10);
 
-        foreach ($candidates as $candidate) {
+        foreach (range((int) $parentCode + 10, (int) $parentCode + 90, 10) as $candidate) {
             if (! in_array((string) $candidate, $taken, true)) {
                 return (string) $candidate;
             }
         }
 
-        return (string) ($base + random_int(91, 99));
+        return null;
+    }
+
+    /**
+     * Next unused code in the parent's thousand-section (1900, 1910, … then
+     * 1901, 1902, …) for an account that is not nested, so it still lands in
+     * the right part of the chart.
+     *
+     * @throws RuntimeException
+     */
+    private function freeTopLevelCode(Tenant $tenant, string $parentCode): string
+    {
+        $taken = Account::query()->withoutGlobalScopes()->where('tenant_id', $tenant->id)->pluck('code')->all();
+        $section = (int) floor((int) $parentCode / 1000) * 1000;
+
+        foreach ([...range($section + 900, $section + 990, 10), ...range($section + 901, $section + 999)] as $candidate) {
+            if (! in_array((string) $candidate, $taken, true)) {
+                return (string) $candidate;
+            }
+        }
+
+        throw new RuntimeException("No free account code is left in the {$section}s for {$tenant->name}.");
     }
 }

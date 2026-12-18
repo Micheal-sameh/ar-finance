@@ -1,0 +1,114 @@
+version: 1
+project: E:\other\avarewase-finance
+stacks:
+  - laravel
+  - inertia
+  - react
+  - php
+  - typescript
+  - node
+packs:
+  - laravel
+  - node
+commands:
+  test: php artisan test
+  lint: ./vendor/bin/pint --test
+  types: ""
+  build: npm run build
+  fix: ./vendor/bin/pint
+  e2e: ""
+models:
+  steps:
+    review: ""
+    fix: ""
+    learn: ""
+  allow:
+    - anthropic/*
+    - openai/*
+    - ollama/*
+  privacy: any
+  budget:
+    perRun: 2
+    perDay: 25
+  fixAttempts: 3
+  provider: ollama
+  name: qwen2.5-coder:1.5b
+  baseUrl: http://127.0.0.1:11434
+agent:
+  runner: claude
+  model: sonnet
+  maxMinutes: 20
+  attempts: 5
+  useDowelKey: false
+  autoApprove: setup
+  claudeAccount: ""
+skills:
+  enabled: []
+automation:
+  level: L1
+  triggers:
+    - work_item.created
+  schedule: ""
+  autoMerge: off
+  mergeSteps: false
+  followUps: false
+review:
+  checks:
+    - lint
+    - types
+    - tests
+  assess:
+    - architecture
+    - frontend
+    - backend
+    - database
+    - security
+    - quality
+    - performance
+  assessMode: aggressive
+  assessChecks: {}
+  blockOn: high
+  protected:
+    - .env
+  approvals:
+    - push
+  custom: []
+  ciRepairs: 3
+integrations:
+  github: false
+  sentry: false
+  azure:
+    enabled: false
+    url: ""
+    project: ""
+    comment: true
+    doneState: ""
+    trustCertificate: false
+visual:
+  previewCommand: ""
+  baseUrl: http://127.0.0.1:{{port}}
+  readyPath: /
+  waitMs: 60000
+  defaultThreshold: 0.98
+  width: 1280
+  height: 800
+performance:
+  target: local
+  url: ""
+  endpoints:
+    - GET /
+  users: 10
+  seconds: 20
+  p95Ms: 500
+  errorRate: 1
+  k6Script: ""
+  beforeShip: false
+export:
+  targets: []
+  includeGlobal: false
+  onSave: false
+mcp: []
+feature:
+  enabled: false
+debug:
+  allowedHosts: []

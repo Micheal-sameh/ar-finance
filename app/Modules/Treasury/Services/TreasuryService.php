@@ -125,9 +125,13 @@ class TreasuryService
             ];
         }
 
+        $accounts = $this->assetAccounts()->map(fn (Account $account) => ['id' => $account->id, 'label' => "{$account->code} {$account->name}"])->values();
+        $mappedCash = $this->glMapping->defaults()[GlMappingRole::TreasuryCash->value] ?? null;
+
         return [
-            'accounts' => $this->assetAccounts()->map(fn (Account $account) => ['id' => $account->id, 'label' => "{$account->code} {$account->name}"])->values()->all(),
-            'defaultAccountId' => $this->glMapping->defaults()[GlMappingRole::TreasuryCash->value] ?? null,
+            'accounts' => $accounts->all(),
+            // Only a default the picker can actually show.
+            'defaultAccountId' => $accounts->pluck('id')->contains($mappedCash) ? $mappedCash : ($accounts->first()['id'] ?? null),
             'locations' => [],
             'tenants' => [],
         ];
@@ -182,7 +186,7 @@ class TreasuryService
     {
         $this->assertTreasurySide();
 
-        $tenant = Tenant::query()->find($data->tenantId);
+        $tenant = $this->transfers->findTenant($data->tenantId);
         $this->assertEligibleTenant($tenant);
 
         $treasury = $this->tenantContext->tenant();
@@ -261,11 +265,11 @@ class TreasuryService
      *
      * @throws RuntimeException
      */
-    public function accept(int $transferId, float $amount, int $treasuryAccountId, User $user): TreasuryTransfer
+    public function accept(int $transferId, float $amount, int $treasuryAccountId, User $user, ?string $date = null): TreasuryTransfer
     {
         $this->assertTreasurySide();
 
-        return DB::transaction(function () use ($transferId, $amount, $treasuryAccountId, $user) {
+        return DB::transaction(function () use ($transferId, $amount, $treasuryAccountId, $user, $date) {
             $this->lockTreasuryLedger();
             $transfer = $this->lockedTransfer($transferId);
 
@@ -273,8 +277,16 @@ class TreasuryService
                 throw new RuntimeException('This request has already been decided.');
             }
 
+            $this->assertNotOwnRequest($transfer, $user);
+            $this->assertTenantStillEligible($transfer);
+
             if ($amount <= 0 || $amount > (float) $transfer->requested_amount) {
                 throw new RuntimeException('The accepted amount must be more than zero and no more than the '.number_format((float) $transfer->requested_amount, 2).' requested.');
+            }
+
+            // The treasurer books it on the day the money really changed hands, which may differ from the day it was asked for.
+            if ($date !== null) {
+                $transfer->transfer_date = $date;
             }
 
             $transfer->treasury_account_id = $treasuryAccountId;
@@ -304,6 +316,8 @@ class TreasuryService
                 throw new RuntimeException('This request has already been decided.');
             }
 
+            $this->assertNotOwnRequest($transfer, $user);
+
             return $this->transfers->update($transfer, [
                 'status' => TreasuryTransferStatus::Rejected,
                 'reject_reason' => $reason,
@@ -330,6 +344,13 @@ class TreasuryService
 
             if (! $transfer->status->isVoidable()) {
                 throw new RuntimeException('Only an accepted transfer can be voided.');
+            }
+
+            $this->assertNotOwnRequest($transfer, $user);
+
+            // The undo checks read the tenant's cash too, so a posting there must not slip in between.
+            if ($transfer->tenant_id !== null) {
+                Tenant::query()->whereKey($transfer->tenant_id)->lockForUpdate()->first();
             }
 
             $this->assertCanUndo($transfer);
@@ -369,6 +390,8 @@ class TreasuryService
     {
         $treasuryId = $transfer->treasury_tenant_id;
         $tenantId = $transfer->tenant_id;
+        $date = $transfer->transfer_date->toDateString();
+        $this->assertSameBaseCurrency($treasuryId, $tenantId);
         $location = $this->assetAccountIn($treasuryId, $transfer->treasury_account_id, 'safe/bank');
 
         $treasuryDebit = null;
@@ -388,7 +411,7 @@ class TreasuryService
                 $tenantAccount = $this->assetAccountIn($tenantId, $transfer->tenant_account_id, 'cash/bank');
                 $this->assertSameCurrency($tenantAccount, $location);
                 $this->assertAtMost($amount, $this->transfers->heldFor($tenantId), 'The treasury only holds %s for this tenant');
-                $this->assertLocationCovers($location, $amount);
+                $this->assertLocationCovers($location, $amount, $date);
                 [$tenantDebit, $tenantCredit] = [$tenantAccount->id, $this->requiredRole($tenantId, GlMappingRole::TreasuryReceivable)];
                 [$treasuryDebit, $treasuryCredit] = [$this->requiredRole($treasuryId, GlMappingRole::TreasuryHeld), $location->id];
                 break;
@@ -396,7 +419,7 @@ class TreasuryService
             case TreasuryTransferType::Funding:
                 $tenantAccount = $this->assetAccountIn($tenantId, $transfer->tenant_account_id, 'cash/bank');
                 $this->assertSameCurrency($tenantAccount, $location);
-                $this->assertLocationCovers($location, $amount);
+                $this->assertLocationCovers($location, $amount, $date);
                 [$tenantDebit, $tenantCredit] = [$tenantAccount->id, $this->requiredRole($tenantId, GlMappingRole::TreasuryPayable)];
                 [$treasuryDebit, $treasuryCredit] = [$this->requiredRole($treasuryId, GlMappingRole::TreasuryAdvances), $location->id];
                 break;
@@ -412,12 +435,11 @@ class TreasuryService
             case TreasuryTransferType::Move:
                 $destination = $this->assetAccountIn($treasuryId, $transfer->counter_account_id, 'destination safe/bank');
                 $this->assertSameCurrency($location, $destination);
-                $this->assertLocationCovers($location, $amount);
+                $this->assertLocationCovers($location, $amount, $date);
                 [$treasuryDebit, $treasuryCredit] = [$destination->id, $location->id];
                 break;
         }
 
-        $date = $transfer->transfer_date->toDateString();
         $label = "Treasury {$transfer->type->label()} #{$transfer->id}";
 
         if ($tenantDebit !== null) {
@@ -450,23 +472,53 @@ class TreasuryService
     private function assertCanUndo(TreasuryTransfer $transfer): void
     {
         $amount = $transfer->amount();
+        $today = now()->toDateString();
 
         switch ($transfer->type) {
             case TreasuryTransferType::Deposit:
                 $this->assertAtMost($amount, $this->transfers->heldFor($transfer->tenant_id), 'Voiding this would leave the treasury holding less than nothing: it holds only %s for the tenant');
-                $this->assertLocationCovers($this->accountIn($transfer->treasury_tenant_id, $transfer->treasury_account_id), $amount);
+                $this->assertLocationCovers($this->accountIn($transfer->treasury_tenant_id, $transfer->treasury_account_id), $amount, $today);
                 break;
             case TreasuryTransferType::Repayment:
-                $this->assertLocationCovers($this->accountIn($transfer->treasury_tenant_id, $transfer->treasury_account_id), $amount);
+                $this->assertLocationCovers($this->accountIn($transfer->treasury_tenant_id, $transfer->treasury_account_id), $amount, $today);
                 break;
             case TreasuryTransferType::Funding:
                 $this->assertAtMost($amount, $this->transfers->advancedTo($transfer->tenant_id), 'Voiding this would leave a negative advance: the tenant owes only %s');
+                $this->assertLocationCovers($this->accountIn($transfer->tenant_id, $transfer->tenant_account_id), $amount, $today);
+                break;
+            case TreasuryTransferType::Withdrawal:
+                // The money came back to the tenant; undoing it takes it out of the tenant's cash again.
+                $this->assertLocationCovers($this->accountIn($transfer->tenant_id, $transfer->tenant_account_id), $amount, $today);
                 break;
             case TreasuryTransferType::Move:
-                $this->assertLocationCovers($this->accountIn($transfer->treasury_tenant_id, $transfer->counter_account_id), $amount);
+                $this->assertLocationCovers($this->accountIn($transfer->treasury_tenant_id, $transfer->counter_account_id), $amount, $today);
                 break;
-            default:
-                break;
+        }
+    }
+
+    /**
+     * A request has to be decided by someone other than whoever made it — a
+     * user who belongs to both the tenant and the treasury could otherwise
+     * approve their own withdrawal. Platform users are exempt: they can do anything.
+     *
+     * @throws RuntimeException
+     */
+    private function assertNotOwnRequest(TreasuryTransfer $transfer, User $user): void
+    {
+        if (! $user->isPlatformAdmin() && $transfer->type->needsAcceptance() && $transfer->requested_by === $user->id) {
+            throw new RuntimeException('You made this request, so someone else has to decide it.');
+        }
+    }
+
+    /**
+     * The tenant may have been deactivated or left the treasury since it asked.
+     *
+     * @throws RuntimeException
+     */
+    private function assertTenantStillEligible(TreasuryTransfer $transfer): void
+    {
+        if ($transfer->type->touchesTenant()) {
+            $this->assertEligibleTenant($this->transfers->findTenant($transfer->tenant_id));
         }
     }
 
@@ -477,12 +529,19 @@ class TreasuryService
         }
     }
 
-    private function assertLocationCovers(Account $location, float $amount): void
+    /**
+     * Taking $amount out on $date must not leave the account short on that
+     * day or on any later day — a back-dated payment cannot spend money that
+     * only arrived afterwards.
+     *
+     * @throws RuntimeException
+     */
+    private function assertLocationCovers(Account $location, float $amount, string $date): void
     {
-        $balance = $this->transfers->ledgerBalance($location->id);
+        $lowest = $this->transfers->lowestBalanceFrom($location->id, $date);
 
-        if (round($amount - $balance, 2) > 0) {
-            throw new RuntimeException("{$location->code} {$location->name} only has ".number_format($balance, 2).' — not enough for '.number_format($amount, 2).'.');
+        if (round($amount - $lowest, 2) > 0) {
+            throw new RuntimeException("{$location->code} {$location->name} only has ".number_format($lowest, 2)." from {$date} on — not enough for ".number_format($amount, 2).'.');
         }
     }
 
@@ -505,6 +564,25 @@ class TreasuryService
 
         if (! $tenant->hasModule(TenantModule::Treasury)) {
             throw new RuntimeException("{$tenant->name} does not use the treasury.");
+        }
+    }
+
+    /**
+     * Entries carry no exchange rate, so a tenant and the treasury must keep
+     * their books in the same base currency.
+     *
+     * @throws RuntimeException
+     */
+    private function assertSameBaseCurrency(int $treasuryId, ?int $tenantId): void
+    {
+        if ($tenantId === null) {
+            return;
+        }
+
+        $currencies = $this->transfers->baseCurrencies([$treasuryId, $tenantId]);
+
+        if (strtoupper((string) $currencies[$treasuryId]) !== strtoupper((string) $currencies[$tenantId])) {
+            throw new RuntimeException("The treasury keeps its books in {$currencies[$treasuryId]} but this tenant uses {$currencies[$tenantId]} — transfers between them are not supported.");
         }
     }
 

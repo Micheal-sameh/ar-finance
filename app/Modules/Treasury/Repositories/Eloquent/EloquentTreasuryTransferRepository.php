@@ -39,7 +39,10 @@ class EloquentTreasuryTransferRepository implements TreasuryTransferRepositoryIn
 
     public function find(int $id): ?TreasuryTransfer
     {
-        return $this->visible()
+        // A Platform user can act on any transfer, whichever service they have switched into.
+        $query = $this->tenantContext->isPlatformAdmin() ? TreasuryTransfer::query() : $this->visible();
+
+        return $query
             ->with(['tenant:id,name', 'requester:id,name', 'decider:id,name', 'tenantAccount', 'treasuryAccount', 'counterAccount'])
             ->find($id);
     }
@@ -63,7 +66,37 @@ class EloquentTreasuryTransferRepository implements TreasuryTransferRepositoryIn
 
     public function treasuryTenant(): ?Tenant
     {
-        return Tenant::query()->where('is_treasury', true)->where('is_active', true)->first();
+        return Tenant::query()->where('is_treasury', true)->where('is_active', true)->orderBy('id')->first();
+    }
+
+    public function findTenant(?int $id): ?Tenant
+    {
+        return $id === null ? null : Tenant::query()->find($id);
+    }
+
+    public function baseCurrencies(array $tenantIds): array
+    {
+        return Tenant::query()->whereIn('id', $tenantIds)->pluck('base_currency', 'id')->all();
+    }
+
+    public function hasOpenBusiness(int $treasuryTenantId): bool
+    {
+        $hasPending = TreasuryTransfer::query()
+            ->where('treasury_tenant_id', $treasuryTenantId)
+            ->where('status', TreasuryTransferStatus::Requested->value)
+            ->exists();
+
+        if ($hasPending) {
+            return true;
+        }
+
+        foreach ($this->positionsByTenant() as $position) {
+            if (round($position['held'], 2) !== 0.0 || round($position['advanced'], 2) !== 0.0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function heldFor(int $tenantId): float
@@ -113,6 +146,40 @@ class EloquentTreasuryTransferRepository implements TreasuryTransferRepositoryIn
             ->first();
 
         return round((float) $totals->debit - (float) $totals->credit, 2);
+    }
+
+    public function lowestBalanceFrom(int $accountId, string $date): float
+    {
+        $lines = fn () => DB::table('journal_lines')
+            ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->where('journal_lines.account_id', $accountId)
+            ->whereNotNull('journal_entries.posted_at');
+
+        $running = (float) $lines()->where('journal_entries.date', '<', $date)->selectRaw('COALESCE(SUM(journal_lines.debit - journal_lines.credit), 0) as net')->value('net');
+
+        $days = $lines()
+            ->where('journal_entries.date', '>=', $date)
+            ->groupBy('journal_entries.date')
+            ->orderBy('journal_entries.date')
+            ->selectRaw('journal_entries.date as day, SUM(journal_lines.debit - journal_lines.credit) as net')
+            ->get();
+
+        // End of $date itself first: only entries dated that day count towards it.
+        $firstDay = $days->first();
+
+        if ($firstDay !== null && substr((string) $firstDay->day, 0, 10) === $date) {
+            $running += (float) $firstDay->net;
+            $days->shift();
+        }
+
+        $lowest = $running;
+
+        foreach ($days as $day) {
+            $running += (float) $day->net;
+            $lowest = min($lowest, $running);
+        }
+
+        return round($lowest, 2);
     }
 
     public function journalEntries(TreasuryTransfer $transfer): Collection
