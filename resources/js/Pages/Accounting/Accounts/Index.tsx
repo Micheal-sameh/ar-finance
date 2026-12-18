@@ -181,8 +181,8 @@ function AccountTreeRows({ node, depth, collapsed, onToggle, onEdit, onDelete, b
     return (
         <>
             <Table.Row>
-                <Table.Cell className="ps-3">{node.code}</Table.Cell>
-                <Table.Cell>
+                <Table.Cell className="ps-3" label="Code">{node.code}</Table.Cell>
+                <Table.Cell label="Name">
                     <div className="d-flex align-items-center gap-1" style={{ paddingLeft: depth * 20 }}>
                         {hasChildren ? (
                             <button
@@ -200,23 +200,23 @@ function AccountTreeRows({ node, depth, collapsed, onToggle, onEdit, onDelete, b
                         <span>{node.name}</span>
                     </div>
                 </Table.Cell>
-                <Table.Cell style={{ textTransform: 'capitalize' }}>{node.normal_balance}</Table.Cell>
-                <Table.Cell>{node.currency}</Table.Cell>
-                <Table.Cell className="text-end">
+                <Table.Cell label="Normal balance" style={{ textTransform: 'capitalize' }}>{node.normal_balance}</Table.Cell>
+                <Table.Cell label="Currency">{node.currency}</Table.Cell>
+                <Table.Cell className="text-end" label="Balance">
                     <MoneyDisplay
                         amount={hasChildren && !isExpanded ? subtreeBalance(node) : node.balance ?? 0}
                         currency={baseCurrency}
                     />
                 </Table.Cell>
                 {hasBudgets && (
-                    <Table.Cell className="text-end">
+                    <Table.Cell className="text-end" label="Budget used">
                         <AccountBudgetCell budget={budgets[node.id]} />
                     </Table.Cell>
                 )}
-                <Table.Cell>
+                <Table.Cell label="Status">
                     <Badge variant={node.is_active ? 'success' : 'neutral'}>{node.is_active ? 'Active' : 'Inactive'}</Badge>
                 </Table.Cell>
-                <Table.Cell className="text-end pe-3">
+                <Table.Cell className="text-end pe-3" label="Actions">
                     <div className="d-flex justify-content-end gap-1">
                         <button
                             type="button"
@@ -338,8 +338,8 @@ function MergedAccountTreeRows({
     return (
         <>
             <Table.Row>
-                <Table.Cell className="ps-3">{node.code}</Table.Cell>
-                <Table.Cell>
+                <Table.Cell className="ps-3" label="Code">{node.code}</Table.Cell>
+                <Table.Cell label="Name">
                     <div className="d-flex align-items-center gap-1" style={{ paddingLeft: depth * 20 }}>
                         {hasChildren ? (
                             <button
@@ -357,9 +357,9 @@ function MergedAccountTreeRows({
                         <span>{node.name}</span>
                     </div>
                 </Table.Cell>
-                <Table.Cell style={{ textTransform: 'capitalize' }}>{node.normal_balance}</Table.Cell>
-                <Table.Cell>{node.currency}</Table.Cell>
-                <Table.Cell>
+                <Table.Cell label="Normal balance" style={{ textTransform: 'capitalize' }}>{node.normal_balance}</Table.Cell>
+                <Table.Cell label="Currency">{node.currency}</Table.Cell>
+                <Table.Cell label="Services">
                     <button
                         type="button"
                         className="btn btn-sm d-inline-flex align-items-center gap-1 p-0"
@@ -371,13 +371,13 @@ function MergedAccountTreeRows({
                         {tenantsExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                     </button>
                 </Table.Cell>
-                <Table.Cell className="text-end">
+                <Table.Cell className="text-end" label="Balance">
                     <MoneyDisplay
                         amount={hasChildren && !isExpanded ? mergedSubtreeBalance(node) : node.balance ?? 0}
                         currency={baseCurrency}
                     />
                 </Table.Cell>
-                <Table.Cell>
+                <Table.Cell label="Status">
                     <Badge variant={node.is_active ? 'success' : 'neutral'}>{node.is_active ? 'Active' : 'Inactive'}</Badge>
                 </Table.Cell>
             </Table.Row>
@@ -385,7 +385,7 @@ function MergedAccountTreeRows({
                 node.tenants.map((tenant) => (
                     <Table.Row key={tenant.account_id} style={{ backgroundColor: 'var(--af-surface-alt, rgba(0,0,0,0.02))' }}>
                         <Table.Cell className="ps-3" />
-                        <Table.Cell>
+                        <Table.Cell label="Service">
                             <div className="d-flex align-items-center gap-1" style={{ paddingLeft: (depth + 1) * 20, fontSize: '13px', color: 'var(--af-label)' }}>
                                 {tenant.tenant_name}
                             </div>
@@ -393,10 +393,10 @@ function MergedAccountTreeRows({
                         <Table.Cell />
                         <Table.Cell />
                         <Table.Cell />
-                        <Table.Cell className="text-end">
+                        <Table.Cell className="text-end" label="Balance">
                             <MoneyDisplay amount={tenant.balance} currency={baseCurrency} />
                         </Table.Cell>
-                        <Table.Cell>
+                        <Table.Cell label="Status">
                             <Badge variant={tenant.is_active ? 'success' : 'neutral'}>{tenant.is_active ? 'Active' : 'Inactive'}</Badge>
                             <button type="button" className="btn btn-sm p-1 ms-2" style={{ color: 'var(--af-label)' }} onClick={() => onEditTenantAccount(node, tenant)} aria-label="Edit">
                                 <Pencil size={14} />
@@ -669,7 +669,7 @@ export default function AccountsIndex({ accounts, filters, baseCurrency, currenc
                         action={<Button onClick={openCreate}>New Account</Button>}
                     />
                 ) : viewingAllTenants ? (
-                    <Table>
+                    <Table cards>
                         <Table.Head>
                             <Table.HeadCell className="ps-3">Code</Table.HeadCell>
                             <Table.HeadCell>Name</Table.HeadCell>
@@ -686,8 +686,9 @@ export default function AccountsIndex({ accounts, filters, baseCurrency, currenc
 
                                 return (
                                     <Fragment key={value}>
-                                        <tr>
+                                        <tr className="af-group-row">
                                             <td
+                                                data-label=""
                                                 colSpan={7}
                                                 className="px-3 py-2"
                                                 style={{ backgroundColor: 'var(--af-surface-alt, rgba(0,0,0,0.02))', borderBottom: '1px solid var(--af-border)' }}
@@ -714,7 +715,7 @@ export default function AccountsIndex({ accounts, filters, baseCurrency, currenc
                         </tbody>
                     </Table>
                 ) : (
-                    <Table>
+                    <Table cards>
                         <Table.Head>
                             <Table.HeadCell className="ps-3">Code</Table.HeadCell>
                             <Table.HeadCell>Name</Table.HeadCell>
@@ -732,8 +733,9 @@ export default function AccountsIndex({ accounts, filters, baseCurrency, currenc
 
                                 return (
                                     <Fragment key={value}>
-                                        <tr>
+                                        <tr className="af-group-row">
                                             <td
+                                                data-label=""
                                                 colSpan={hasBudgets ? 8 : 7}
                                                 className="px-3 py-2"
                                                 style={{ backgroundColor: 'var(--af-surface-alt, rgba(0,0,0,0.02))', borderBottom: '1px solid var(--af-border)' }}

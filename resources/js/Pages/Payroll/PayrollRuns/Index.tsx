@@ -111,7 +111,7 @@ export default function PayrollRunsIndex({ payrollRuns, filters, viewingAllTenan
                         }
                     />
                 ) : (
-                    <Table>
+                    <Table cards>
                         <Table.Head>
                             <Table.HeadCell className="ps-3">Period</Table.HeadCell>
                             {viewingAllTenants && <Table.HeadCell>Service</Table.HeadCell>}
@@ -123,14 +123,14 @@ export default function PayrollRunsIndex({ payrollRuns, filters, viewingAllTenan
                         <tbody>
                             {payrollRuns.data.map((run) => (
                                 <Table.Row key={run.id} style={{ cursor: 'pointer' }} onClick={() => router.get(route('payroll-runs.show', run.id))}>
-                                    <Table.Cell className="ps-3">{formatDate(run.period_start)} – {formatDate(run.period_end)}</Table.Cell>
-                                    <Table.Cell>{formatDate(run.pay_date)}</Table.Cell>
-                                    {viewingAllTenants && <Table.Cell>{run.tenant_name}</Table.Cell>}
-                                    <Table.Cell>{run.payslips.length}</Table.Cell>
-                                    <Table.Cell>
+                                    <Table.Cell className="ps-3" label="Period">{formatDate(run.period_start)} – {formatDate(run.period_end)}</Table.Cell>
+                                    <Table.Cell label="Pay date">{formatDate(run.pay_date)}</Table.Cell>
+                                    {viewingAllTenants && <Table.Cell label="Service">{run.tenant_name}</Table.Cell>}
+                                    <Table.Cell label="Employees">{run.payslips.length}</Table.Cell>
+                                    <Table.Cell label="Status">
                                         <Badge variant={statusVariant(run.status)}>{run.status}</Badge>
                                     </Table.Cell>
-                                    <Table.Cell className="text-end pe-3">
+                                    <Table.Cell className="text-end pe-3" label="Net Pay">
                                         <MoneyDisplay amount={totalNet(run)} />
                                     </Table.Cell>
                                 </Table.Row>

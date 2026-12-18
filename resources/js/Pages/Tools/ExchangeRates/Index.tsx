@@ -131,7 +131,7 @@ export default function ExchangeRatesIndex({ report, canManage, viewingAllTenant
                         description="The rate provider couldn't be reached and there's no cached rate for this date yet. Try again or pick another date."
                     />
                 ) : (
-                    <Table>
+                    <Table cards>
                         <Table.Head>
                             <Table.HeadCell className="ps-3">Currency</Table.HeadCell>
                             {hasBuySell ? (
@@ -147,18 +147,18 @@ export default function ExchangeRatesIndex({ report, canManage, viewingAllTenant
                         <tbody>
                             {report.rows.map((row) => (
                                 <Table.Row key={row.currency}>
-                                    <Table.Cell className="ps-3" style={{ fontWeight: 600 }}>
+                                    <Table.Cell className="ps-3" label="Currency" style={{ fontWeight: 600 }}>
                                         {row.currency}
                                     </Table.Cell>
                                     {row.buy !== null && row.sell !== null ? (
                                         <>
-                                            <Table.Cell className="text-end">{formatRate(row.buy)}</Table.Cell>
-                                            <Table.Cell className="text-end">{formatRate(row.sell)}</Table.Cell>
+                                            <Table.Cell className="text-end" label="Buy">{formatRate(row.buy)}</Table.Cell>
+                                            <Table.Cell className="text-end" label="Sell">{formatRate(row.sell)}</Table.Cell>
                                         </>
                                     ) : (
-                                        <Table.Cell className="text-end">{formatRate(row.rate)}</Table.Cell>
+                                        <Table.Cell className="text-end" label={`${report.base_currency} per 1 unit`}>{formatRate(row.rate)}</Table.Cell>
                                     )}
-                                    <Table.Cell className="text-end pe-3">{formatRate(row.inverse_rate)}</Table.Cell>
+                                    <Table.Cell className="text-end pe-3" label={`Units per 1 ${report.base_currency}`}>{formatRate(row.inverse_rate)}</Table.Cell>
                                 </Table.Row>
                             ))}
                         </tbody>

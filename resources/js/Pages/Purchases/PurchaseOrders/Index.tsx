@@ -142,7 +142,7 @@ export default function PurchaseOrdersIndex({ purchaseOrders, filters, viewingAl
                         }
                     />
                 ) : (
-                    <Table>
+                    <Table cards>
                         <Table.Head>
                             <Table.HeadCell className="ps-3">PO Number</Table.HeadCell>
                             <Table.HeadCell>Vendor</Table.HeadCell>
@@ -158,14 +158,14 @@ export default function PurchaseOrdersIndex({ purchaseOrders, filters, viewingAl
                                     style={{ cursor: 'pointer' }}
                                     onClick={() => router.get(route('purchase-orders.show', po.id))}
                                 >
-                                    <Table.Cell className="ps-3">{po.po_number}</Table.Cell>
-                                    <Table.Cell>{po.vendor?.name ?? '—'}</Table.Cell>
-                                    <Table.Cell>{formatDate(po.order_date)}</Table.Cell>
-                                    <Table.Cell>
+                                    <Table.Cell className="ps-3" label="PO Number">{po.po_number}</Table.Cell>
+                                    <Table.Cell label="Vendor">{po.vendor?.name ?? '—'}</Table.Cell>
+                                    <Table.Cell label="Order date">{formatDate(po.order_date)}</Table.Cell>
+                                    <Table.Cell label="Status">
                                         <Badge variant={statusVariant(po.status)}>{po.status}</Badge>
                                     </Table.Cell>
-                                    {viewingAllTenants && <Table.Cell>{po.tenant_name}</Table.Cell>}
-                                    <Table.Cell className="text-end pe-3">
+                                    {viewingAllTenants && <Table.Cell label="Service">{po.tenant_name}</Table.Cell>}
+                                    <Table.Cell className="text-end pe-3" label="Total">
                                         <MoneyDisplay amount={poTotal(po)} />
                                     </Table.Cell>
                                 </Table.Row>

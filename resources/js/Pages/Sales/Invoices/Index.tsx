@@ -124,7 +124,7 @@ export default function InvoicesIndex({ invoices, filters, statusCounts, viewing
                 </form>
 
                 <div className="table-wrap invoice-table">
-                    <table>
+                    <table className="af-table-cards">
                         <thead>
                             <tr>
                                 <th>INVOICE</th>
@@ -139,7 +139,7 @@ export default function InvoicesIndex({ invoices, filters, statusCounts, viewing
                         <tbody>
                             {invoices.data.length === 0 && (
                                 <tr>
-                                    <td colSpan={7}>No invoices found. Create your first invoice to start billing clients.</td>
+                                    <td colSpan={7} data-label="">No invoices found. Create your first invoice to start billing clients.</td>
                                 </tr>
                             )}
                             {invoices.data.map((invoice) => (
@@ -148,19 +148,19 @@ export default function InvoicesIndex({ invoices, filters, statusCounts, viewing
                                     style={{ cursor: 'pointer' }}
                                     onClick={() => router.get(route('invoices.show', { invoice: invoice.id, ...(viewingAllTenants ? { for_tenant: invoice.tenant_id } : {}) }))}
                                 >
-                                    <td>
+                                    <td data-label="Invoice">
                                         <b className="link">{invoice.invoice_number}</b>
                                     </td>
-                                    <td>
+                                    <td data-label="Customer">
                                         <b>{invoice.client?.name ?? '—'}</b>
                                     </td>
-                                    {viewingAllTenants && <td>{invoice.tenant_name}</td>}
-                                    <td>{formatDay(invoice.issue_date)}</td>
-                                    <td>{formatDay(invoice.due_date)}</td>
-                                    <td className="align-right">
+                                    {viewingAllTenants && <td data-label="Tenant">{invoice.tenant_name}</td>}
+                                    <td data-label="Issued">{formatDay(invoice.issue_date)}</td>
+                                    <td data-label="Due date">{formatDay(invoice.due_date)}</td>
+                                    <td className="align-right" data-label="Amount">
                                         <span className="money">{formatMoney(invoiceTotal(invoice), invoice.currency)}</span>
                                     </td>
-                                    <td>
+                                    <td data-label="Status">
                                         <span className={`badge ${statusBadge[invoice.status]}`}>
                                             <i />
                                             {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}

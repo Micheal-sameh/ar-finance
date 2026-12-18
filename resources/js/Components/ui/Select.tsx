@@ -17,7 +17,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
                     <label htmlFor={selectId} className="d-block" style={{ fontSize: '12px', fontWeight: 600, color: '#5e6b80', marginBottom: '6px' }}>
                         {label}
                         {help && (
-                            <span className="ms-1">
+                            <span className="ms-1 d-inline-block mb-0">
                                 <InfoTip label={`About ${label}`}>{help}</InfoTip>
                             </span>
                         )}

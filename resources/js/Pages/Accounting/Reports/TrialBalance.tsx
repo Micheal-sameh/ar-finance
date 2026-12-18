@@ -54,7 +54,7 @@ export default function TrialBalance({ report, filters }: Props) {
                     <BalanceCheck totalDebit={report.total_debit} totalCredit={report.total_credit} />
                 </div>
 
-                <Table>
+                <Table cards>
                     <Table.Head>
                         <Table.HeadCell className="ps-3">Code</Table.HeadCell>
                         <Table.HeadCell>Account</Table.HeadCell>
@@ -69,47 +69,47 @@ export default function TrialBalance({ report, filters }: Props) {
                     <tbody>
                         {report.rows.map((row) => (
                             <Table.Row key={row.account_id}>
-                                <Table.Cell className="ps-3">{row.code}</Table.Cell>
-                                <Table.Cell>{row.name}</Table.Cell>
-                                <Table.Cell style={{ textTransform: 'capitalize' }}>{row.type}</Table.Cell>
-                                <Table.Cell className="text-end">{row.opening_debit > 0 && <MoneyDisplay amount={row.opening_debit} />}</Table.Cell>
-                                <Table.Cell className="text-end">{row.opening_credit > 0 && <MoneyDisplay amount={row.opening_credit} />}</Table.Cell>
-                                <Table.Cell className="text-end">
+                                <Table.Cell className="ps-3" label="Code">{row.code}</Table.Cell>
+                                <Table.Cell label="Account">{row.name}</Table.Cell>
+                                <Table.Cell label="Type" style={{ textTransform: 'capitalize' }}>{row.type}</Table.Cell>
+                                <Table.Cell className="text-end" label="Opening debit">{row.opening_debit > 0 && <MoneyDisplay amount={row.opening_debit} />}</Table.Cell>
+                                <Table.Cell className="text-end" label="Opening credit">{row.opening_credit > 0 && <MoneyDisplay amount={row.opening_credit} />}</Table.Cell>
+                                <Table.Cell className="text-end" label="Debit">
                                     {row.debit > 0 && (
                                         <AmountLink accountId={row.account_id} from={filters.from} to={filters.to} amount={row.debit} />
                                     )}
                                 </Table.Cell>
-                                <Table.Cell className="text-end">
+                                <Table.Cell className="text-end" label="Credit">
                                     {row.credit > 0 && (
                                         <AmountLink accountId={row.account_id} from={filters.from} to={filters.to} amount={row.credit} />
                                     )}
                                 </Table.Cell>
-                                <Table.Cell className="text-end">{row.closing_debit > 0 && <MoneyDisplay amount={row.closing_debit} />}</Table.Cell>
-                                <Table.Cell className="text-end pe-3">
+                                <Table.Cell className="text-end" label="Closing debit">{row.closing_debit > 0 && <MoneyDisplay amount={row.closing_debit} />}</Table.Cell>
+                                <Table.Cell className="text-end pe-3" label="Closing credit">
                                     {row.closing_credit > 0 && <MoneyDisplay amount={row.closing_credit} />}
                                 </Table.Cell>
                             </Table.Row>
                         ))}
                         <Table.Row style={{ fontWeight: 600 }}>
-                            <Table.Cell className="ps-3" colSpan={3}>
+                            <Table.Cell className="ps-3" colSpan={3} label="">
                                 Total
                             </Table.Cell>
-                            <Table.Cell className="text-end">
+                            <Table.Cell className="text-end" label="Opening debit">
                                 <MoneyDisplay amount={report.total_opening_debit} />
                             </Table.Cell>
-                            <Table.Cell className="text-end">
+                            <Table.Cell className="text-end" label="Opening credit">
                                 <MoneyDisplay amount={report.total_opening_credit} />
                             </Table.Cell>
-                            <Table.Cell className="text-end">
+                            <Table.Cell className="text-end" label="Debit">
                                 <MoneyDisplay amount={report.total_debit} />
                             </Table.Cell>
-                            <Table.Cell className="text-end">
+                            <Table.Cell className="text-end" label="Credit">
                                 <MoneyDisplay amount={report.total_credit} />
                             </Table.Cell>
-                            <Table.Cell className="text-end">
+                            <Table.Cell className="text-end" label="Closing debit">
                                 <MoneyDisplay amount={report.total_closing_debit} />
                             </Table.Cell>
-                            <Table.Cell className="text-end pe-3">
+                            <Table.Cell className="text-end pe-3" label="Closing credit">
                                 <MoneyDisplay amount={report.total_closing_credit} />
                             </Table.Cell>
                         </Table.Row>

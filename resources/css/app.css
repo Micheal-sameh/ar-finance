@@ -233,7 +233,33 @@ body {
         text-align: left;
     }
 
-    .af-table-cards td:not([data-label]) {
+    .af-table-cards td:not([data-label]),
+    .af-table-cards td:empty {
+        display: none;
+    }
+
+    .af-table-cards td {
+        white-space: normal;
+    }
+
+    /* Group heading rows (e.g. account type) read as a plain heading, not a card. */
+    .af-table-cards tbody tr.af-group-row {
+        border: none !important;
+        box-shadow: none;
+        padding: 0;
+        margin: 16px 0 8px;
+        background: transparent;
+    }
+
+    .af-table-cards tr.af-group-row td {
+        display: block;
+        text-align: left;
+        padding: 0 !important;
+        border: none;
+        background: transparent !important;
+    }
+
+    .af-table-cards tr.af-group-row td::before {
         display: none;
     }
 }
@@ -445,7 +471,7 @@ body {
     }
 
     .af-line-row > div:first-child,
-    .af-line-row > div:nth-child(5) {
+    .af-line-row > .af-line-account {
         flex-basis: 100% !important;
     }
 
@@ -454,6 +480,14 @@ body {
         min-width: 0;
         white-space: normal;
         overflow-wrap: anywhere;
+    }
+}
+
+/* Single-column forms on small phones: half-width selects and account pickers
+ * truncate their labels ("EGP — Egyptia…") at ~160px. */
+@media (max-width: 575.98px) {
+    .form-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
     }
 }
 

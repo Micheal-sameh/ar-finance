@@ -119,7 +119,7 @@ export function LineItemEditor({ lines, onChange, accountLabel = 'Account', curr
                             />
                         </div>
                     )}
-                    <div style={{ flex: '1.5 1 0' }}>
+                    <div style={{ flex: '1.5 1 0' }} className="af-line-account">
                         <AccountPicker
                             value={line.account_id}
                             onChange={(accountId) => updateLine(index, { account_id: accountId })}
