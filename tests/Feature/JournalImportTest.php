@@ -244,6 +244,27 @@ CSV;
         }
     }
 
+    public function test_a_platform_admin_imports_into_the_service_chosen_in_the_combined_view(): void
+    {
+        $admin = User::factory()->create(['tenant_id' => null]);
+        $admin->assignRole('Platform Admin');
+        $csv = "A1,2026-01-10,Sale,,1000,,100,Shop,\nA1,2026-01-10,Sale,,4000,100,,Shop,\n";
+        $file = fn () => $this->csvFile($csv);
+
+        $this->actingAs($admin)->post(route('journals.import'), ['file' => $file()])->assertRedirect(route('platform.dashboard'));
+        $this->assertSame(0, JournalImport::withoutGlobalScopes()->count());
+        $this->actingAs($admin)->get(route('journals.import-template'))->assertOk();
+
+        $this->actingAs($admin)->post(route('journals.import'), ['file' => $file(), 'for_tenant' => $this->tenant->id])->assertSessionHasNoErrors();
+        $import = JournalImport::withoutGlobalScopes()->latest('id')->firstOrFail();
+        $this->assertSame($this->tenant->id, $import->tenant_id);
+
+        $this->actingAs($admin)->post(route('journals.import.confirm', $import))->assertRedirect();
+
+        $this->assertSame(JournalImportStatus::Completed, $import->refresh()->status);
+        $this->assertSame(1, JournalEntry::withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->count());
+    }
+
     public function test_a_viewer_cannot_import_journals(): void
     {
         $viewer = User::factory()->create(['tenant_id' => $this->tenant->id]);

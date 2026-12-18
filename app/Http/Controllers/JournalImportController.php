@@ -32,7 +32,7 @@ class JournalImportController extends Controller
     public function store(ImportJournalEntriesRequest $request): RedirectResponse
     {
         try {
-            $import = $this->imports->preview($request->rows(), $request->user()->id, $request->tenantId());
+            $import = $this->imports->preview($request->rows(), $request->user()->id);
         } catch (JournalImportException $e) {
             return back()->withErrors(['file' => implode("\n", $e->rowErrors())]);
         }

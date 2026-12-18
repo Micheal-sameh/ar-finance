@@ -26,6 +26,7 @@ interface Props {
     filters: { source_type?: string; created_by?: string; from?: string; to?: string; search?: string };
     authorOptions: AuthorOption[];
     viewingAllTenants: boolean;
+    importTenants: { id: number; name: string }[];
 }
 
 const SOURCE_TYPES = [
@@ -45,7 +46,7 @@ function entryTotal(entry: JournalEntry): number {
     return entry.lines.reduce((sum, line) => sum + parseFloat(line.debit), 0);
 }
 
-export default function JournalsIndex({ entries, filters, authorOptions, viewingAllTenants }: Props) {
+export default function JournalsIndex({ entries, filters, authorOptions, viewingAllTenants, importTenants }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [importOpen, setImportOpen] = useState(false);
 
@@ -77,11 +78,9 @@ export default function JournalsIndex({ entries, filters, authorOptions, viewing
                 action={
                     (
                         <div className="d-flex gap-2">
-                            {!viewingAllTenants && (
-                                <Button variant="outline" leadingIcon={<Upload size={16} />} onClick={() => setImportOpen(true)}>
-                                    Import from Excel
-                                </Button>
-                            )}
+                            <Button variant="outline" leadingIcon={<Upload size={16} />} onClick={() => setImportOpen(true)}>
+                                Import from Excel
+                            </Button>
                             {!viewingAllTenants && <ExportButton href={route('journals.export', filters)} />}
                             <Link href={route('journals.create')}>
                                 <Button leadingIcon={<Plus size={16} />}>New Entry</Button>
@@ -207,6 +206,7 @@ export default function JournalsIndex({ entries, filters, authorOptions, viewing
                 onClose={() => setImportOpen(false)}
                 action={route('journals.import')}
                 templateHref={route('journals.import-template')}
+                tenants={viewingAllTenants ? importTenants : undefined}
                 requiredColumns={['entry', 'date', 'description', 'account_code', 'debit', 'credit', 'cost_center']}
                 optionalColumns={['reference', 'line_description']}
                 notes={[

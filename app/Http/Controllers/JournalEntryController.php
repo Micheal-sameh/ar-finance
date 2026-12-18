@@ -7,6 +7,7 @@ use App\Http\Controllers\Concerns\ExportsExcel;
 use App\Http\Requests\Journals\StoreJournalEntryRequest;
 use App\Models\JournalEntry;
 use App\Models\User;
+use App\Services\JournalImportService;
 use App\Services\JournalService;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,7 @@ class JournalEntryController extends Controller
         private readonly JournalService $journals,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, JournalImportService $imports): Response
     {
         $this->authorize('viewAny', JournalEntry::class);
 
@@ -42,6 +43,7 @@ class JournalEntryController extends Controller
                 ? []
                 : User::query()->where('tenant_id', app(TenantContext::class)->id())->orderBy('name')->get(['id', 'name']),
             'viewingAllTenants' => $viewingAllTenants,
+            'importTenants' => $viewingAllTenants ? $imports->targetTenants() : [],
         ]);
     }
 

@@ -3,10 +3,8 @@
 namespace App\Http\Requests\Journals;
 
 use App\Http\Requests\Concerns\ReadsSpreadsheetRows;
-use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use PhpOffice\PhpSpreadsheet\Shared\Date as SpreadsheetDate;
 use Throwable;
@@ -56,30 +54,7 @@ class ImportJournalEntriesRequest extends FormRequest
     {
         return [
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
-            'tenant_id' => [
-                Rule::requiredIf(fn () => $this->isChoosingTenant()),
-                'nullable',
-                Rule::exists('tenants', 'id')->where('is_active', true),
-            ],
         ];
-    }
-
-    /**
-     * Only a Platform Admin in the combined view has to name the service.
-     */
-    private function isChoosingTenant(): bool
-    {
-        return app(TenantContext::class)->isViewingAllTenants();
-    }
-
-    public function tenantId(): ?int
-    {
-        return $this->isChoosingTenant() && $this->filled('tenant_id') ? $this->integer('tenant_id') : null;
-    }
-
-    public function messages(): array
-    {
-        return ['tenant_id.required' => 'Choose the service to import into.'];
     }
 
     public function withValidator(Validator $validator): void

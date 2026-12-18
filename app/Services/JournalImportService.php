@@ -12,7 +12,6 @@ use App\Models\JournalImport;
 use App\Repositories\Contracts\AccountRepositoryInterface;
 use App\Repositories\Contracts\CostCenterRepositoryInterface;
 use App\Repositories\Contracts\JournalImportRepositoryInterface;
-use App\Support\TenantContext;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
@@ -34,19 +33,12 @@ class JournalImportService
     /**
      * Validates the parsed rows and stores them for the user to review.
      *
-     * $tenantId names the target service when a Platform Admin uploads from
-     * the combined view; otherwise the current tenant is used.
-     *
      * @param  array<int, array<string, mixed>>  $rows
      *
      * @throws JournalImportException
      */
-    public function preview(array $rows, int $userId, ?int $tenantId = null): JournalImport
+    public function preview(array $rows, int $userId): JournalImport
     {
-        if ($tenantId !== null) {
-            return app(TenantContext::class)->runAs($tenantId, fn () => $this->preview($rows, $userId));
-        }
-
         $entries = $this->journals->prepareImport($rows, $userId);
 
         return $this->imports->create([

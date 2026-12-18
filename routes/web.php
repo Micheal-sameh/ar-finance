@@ -112,6 +112,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
     Route::get('accounts/options', [AccountController::class, 'options'])->name('accounts.options');
     Route::get('journals', [JournalEntryController::class, 'index'])->name('journals.index');
+    Route::get('journals/import-template', [JournalImportController::class, 'template'])->name('journals.import-template');
     Route::get('cost-centers', [CostCenterController::class, 'index'])->name('cost-centers.index');
     Route::get('clients', [ClientController::class, 'index'])->name('clients.index');
     Route::get('vendors', [VendorController::class, 'index'])->name('vendors.index');
@@ -145,7 +146,6 @@ Route::middleware(['auth', 'active', 'tenant', 'throttle:240,1'])->group(functio
     Route::resource('accounts', AccountController::class)->except(['create', 'edit', 'index']);
 
     Route::get('journals/export', [JournalEntryController::class, 'export'])->name('journals.export');
-    Route::get('journals/import-template', [JournalImportController::class, 'template'])->name('journals.import-template');
     Route::post('journals/import', [JournalImportController::class, 'store'])->name('journals.import');
     Route::get('journals/import/{journalImport}', [JournalImportController::class, 'show'])->whereNumber('journalImport')->name('journals.import.show');
     Route::post('journals/import/{journalImport}/confirm', [JournalImportController::class, 'confirm'])->whereNumber('journalImport')->name('journals.import.confirm');

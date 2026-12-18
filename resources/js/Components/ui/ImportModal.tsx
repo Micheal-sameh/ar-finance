@@ -5,6 +5,7 @@ import { Badge } from '@/Components/ui/Badge';
 import { Button } from '@/Components/ui/Button';
 import { FileDropzone } from '@/Components/ui/FileDropzone';
 import { Modal } from '@/Components/ui/Modal';
+import { Select } from '@/Components/ui/Select';
 import { InfoTip } from '@/Components/ui/InfoTip';
 
 interface ImportModalProps {
@@ -19,6 +20,8 @@ interface ImportModalProps {
     /** Short rules shown under the column badges. */
     notes: string[];
     title?: string;
+    /** When given, the user must pick which service the file is imported into. */
+    tenants?: { id: number; name: string }[];
 }
 
 /**
@@ -34,8 +37,10 @@ export function ImportModal({
     optionalColumns,
     notes,
     title = 'Import from Excel',
+    tenants,
 }: ImportModalProps) {
-    const form = useForm<{ file: File | null }>({ file: null });
+    const form = useForm<{ file: File | null; for_tenant: string }>({ file: null, for_tenant: '' });
+    const needsTenant = tenants !== undefined;
 
     useEffect(() => {
         if (open) {
@@ -61,7 +66,7 @@ export function ImportModal({
                     <Button variant="outline" onClick={onClose}>
                         Cancel
                     </Button>
-                    <Button onClick={submit} loading={form.processing} disabled={!form.data.file}>
+                    <Button onClick={submit} loading={form.processing} disabled={!form.data.file || (needsTenant && !form.data.for_tenant)}>
                         Import
                     </Button>
                 </>
@@ -84,6 +89,23 @@ export function ImportModal({
                         <div style={{ fontSize: '12px', color: 'var(--af-label)' }}>Start from a ready-made sheet with the right columns.</div>
                     </div>
                 </a>
+
+                {needsTenant && (
+                    <Select
+                        label="Import into service"
+                        name="for_tenant"
+                        value={form.data.for_tenant}
+                        onChange={(e) => form.setData('for_tenant', e.target.value)}
+                        help="Every entry in the file is posted to this service's books, and account codes and cost centers are looked up in it."
+                    >
+                        <option value="">Choose a service…</option>
+                        {tenants.map((tenant) => (
+                            <option key={tenant.id} value={tenant.id}>
+                                {tenant.name}
+                            </option>
+                        ))}
+                    </Select>
+                )}
 
                 <div>
                     <label className="d-block mb-1" style={{ fontSize: '13px', color: 'var(--af-label)' }}>
