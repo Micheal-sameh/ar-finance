@@ -3,11 +3,18 @@
 namespace App\Services;
 
 use App\DTOs\CreateJournalEntryData;
+use App\DTOs\JournalLineData;
+use App\Enums\AccountType;
+use App\Enums\CostCenterType;
 use App\Enums\JournalSourceType;
+use App\Exceptions\JournalImportException;
 use App\Exceptions\NonPostableAccountException;
 use App\Exceptions\UnbalancedJournalEntryException;
 use App\Models\Account;
+use App\Models\CostCenter;
 use App\Models\JournalEntry;
+use App\Repositories\Contracts\AccountRepositoryInterface;
+use App\Repositories\Contracts\CostCenterRepositoryInterface;
 use App\Repositories\Contracts\JournalRepositoryInterface;
 use App\Support\TenantContext;
 use Carbon\Carbon;
@@ -24,7 +31,207 @@ class JournalService
 {
     public function __construct(
         private readonly JournalRepositoryInterface $journals,
+        private readonly AccountRepositoryInterface $accounts,
+        private readonly CostCenterRepositoryInterface $costCenters,
     ) {}
+
+    /**
+     * Validates manual journal entries parsed from an uploaded spreadsheet
+     * (one row per line; rows sharing an "entry" key form one entry) and
+     * returns them ready to post. Nothing is written; a single bad row
+     * fails the whole file.
+     *
+     * @param  array<int, array{row: int, entry: string, date: string, description: string, reference: ?string, account_code: string, debit: float, credit: float, cost_center: ?string, line_description: ?string}>  $rows
+     * @return CreateJournalEntryData[]
+     *
+     * @throws JournalImportException
+     */
+    public function prepareImport(array $rows, int $createdBy): array
+    {
+        $tenantId = app(TenantContext::class)->id();
+
+        if ($tenantId === null) {
+            throw new JournalImportException(['Switch into a single tenant before importing journal entries.']);
+        }
+
+        $groups = [];
+
+        foreach ($rows as $row) {
+            $groups[$row['entry']][] = $row;
+        }
+
+        $accountsByCode = $this->accounts->filtered()->where('tenant_id', $tenantId)->keyBy(fn (Account $account) => mb_strtolower($account->code));
+        $parentIds = $accountsByCode->pluck('parent_id')->filter()->unique()->all();
+        $centersByName = $this->costCenters->allIncludingInactive()->where('tenant_id', $tenantId)->keyBy(fn (CostCenter $center) => mb_strtolower($center->name));
+
+        $errors = [];
+        $entries = [];
+
+        foreach ($groups as $key => $lines) {
+            $entryErrors = $this->validateImportedEntry((string) $key, $lines, $accountsByCode, $parentIds, $centersByName);
+
+            if ($entryErrors !== []) {
+                array_push($errors, ...$entryErrors);
+
+                continue;
+            }
+
+            $entry = $this->importedEntryData($lines, $accountsByCode, $centersByName, $createdBy);
+
+            [$totalDebit, $totalCredit] = $this->totals($entry);
+
+            if (! $this->isBalanced($totalDebit, $totalCredit)) {
+                $errors[] = "Entry \"{$key}\" (row {$lines[0]['row']}): debits ({$totalDebit}) and credits ({$totalCredit}) do not balance.";
+
+                continue;
+            }
+
+            $entries[] = $entry;
+        }
+
+        if ($errors !== []) {
+            throw new JournalImportException($errors);
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Posts prepared entries in ONE transaction (all or nothing), calling
+     * $onProgress with the number posted so far after each entry.
+     *
+     * @param  CreateJournalEntryData[]  $entries
+     * @param  (callable(int): void)|null  $onProgress
+     * @return int number of entries posted
+     *
+     * @throws JournalImportException
+     */
+    public function postImport(array $entries, ?callable $onProgress = null): int
+    {
+        try {
+            return DB::transaction(function () use ($entries, $onProgress) {
+                foreach (array_values($entries) as $index => $entry) {
+                    $this->postJournalEntry($entry);
+
+                    if ($onProgress !== null) {
+                        $onProgress($index + 1);
+                    }
+                }
+
+                return count($entries);
+            });
+        } catch (UnbalancedJournalEntryException|NonPostableAccountException $e) {
+            throw new JournalImportException([$e->getMessage()]);
+        }
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $lines
+     * @param  Collection<string, Account>  $accountsByCode
+     * @param  array<int, int>  $parentIds
+     * @param  Collection<string, CostCenter>  $centersByName
+     * @return string[]
+     */
+    private function validateImportedEntry(string $key, array $lines, Collection $accountsByCode, array $parentIds, Collection $centersByName): array
+    {
+        $errors = [];
+        $first = $lines[0];
+
+        if (count($lines) < 2) {
+            $errors[] = "Entry \"{$key}\" (row {$first['row']}): a journal entry needs at least 2 lines.";
+        }
+
+        foreach ($lines as $line) {
+            foreach (['date', 'description', 'reference'] as $field) {
+                if ($line[$field] !== $first[$field]) {
+                    $errors[] = "Row {$line['row']}: {$field} differs from the other rows of entry \"{$key}\".";
+                }
+            }
+
+            $account = $accountsByCode->get(mb_strtolower($line['account_code']));
+
+            if (! $account) {
+                $errors[] = "Row {$line['row']}: account \"{$line['account_code']}\" was not found.";
+
+                continue;
+            }
+
+            if (! $account->is_active) {
+                $errors[] = "Row {$line['row']}: account {$account->code} is inactive.";
+            } elseif (in_array($account->id, $parentIds, true)) {
+                $errors[] = "Row {$line['row']}: account {$account->code} is a parent account and cannot be posted to.";
+            }
+
+            if ($line['cost_center'] === null) {
+                $errors[] = "Row {$line['row']}: a cost center is required.";
+
+                continue;
+            }
+
+            $center = $centersByName->get(mb_strtolower($line['cost_center']));
+
+            if (! $center || ! $center->is_active) {
+                $errors[] = "Row {$line['row']}: cost center \"{$line['cost_center']}\" was not found or is inactive.";
+
+                continue;
+            }
+
+            $requiredType = match ($account->type) {
+                AccountType::Revenue => CostCenterType::Profit,
+                AccountType::Expense => CostCenterType::Cost,
+                default => null,
+            };
+
+            if ($requiredType !== null && $center->type !== $requiredType) {
+                $errors[] = "Row {$line['row']}: ".($requiredType === CostCenterType::Profit
+                    ? 'revenue accounts require a profit center.'
+                    : 'cost accounts require a cost center.');
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Revenue lines are always posted as a debit and expense lines as a
+     * credit, whichever column the amount was entered in (the same rule as
+     * the manual entry form).
+     *
+     * @param  array<int, array<string, mixed>>  $lines
+     * @param  Collection<string, Account>  $accountsByCode
+     * @param  Collection<string, CostCenter>  $centersByName
+     */
+    private function importedEntryData(array $lines, Collection $accountsByCode, Collection $centersByName, int $createdBy): CreateJournalEntryData
+    {
+        $first = $lines[0];
+
+        return new CreateJournalEntryData(
+            date: $first['date'],
+            description: $first['description'],
+            reference: $first['reference'],
+            sourceType: JournalSourceType::Manual,
+            sourceId: null,
+            createdBy: $createdBy,
+            lines: array_map(function (array $line) use ($accountsByCode, $centersByName) {
+                $account = $accountsByCode->get(mb_strtolower($line['account_code']));
+                $amount = $line['debit'] + $line['credit'];
+
+                [$debit, $credit] = match ($account->type) {
+                    AccountType::Revenue => [$amount, 0.0],
+                    AccountType::Expense => [0.0, $amount],
+                    default => [$line['debit'], $line['credit']],
+                };
+
+                return new JournalLineData(
+                    accountId: $account->id,
+                    debit: $debit,
+                    credit: $credit,
+                    costCenterId: $centersByName->get(mb_strtolower($line['cost_center']))->id,
+                    description: $line['line_description'],
+                );
+            }, $lines),
+        );
+    }
 
     /**
      * Validate and post a balanced journal entry in one DB transaction.

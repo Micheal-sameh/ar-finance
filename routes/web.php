@@ -19,6 +19,7 @@ use App\Http\Controllers\FixedAssetController;
 use App\Http\Controllers\GlMappingController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\JournalEntryController;
+use App\Http\Controllers\JournalImportController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\PasswordResetController;
@@ -144,6 +145,10 @@ Route::middleware(['auth', 'active', 'tenant', 'throttle:240,1'])->group(functio
     Route::resource('accounts', AccountController::class)->except(['create', 'edit', 'index']);
 
     Route::get('journals/export', [JournalEntryController::class, 'export'])->name('journals.export');
+    Route::get('journals/import-template', [JournalImportController::class, 'template'])->name('journals.import-template');
+    Route::post('journals/import', [JournalImportController::class, 'store'])->name('journals.import');
+    Route::get('journals/import/{journalImport}', [JournalImportController::class, 'show'])->whereNumber('journalImport')->name('journals.import.show');
+    Route::post('journals/import/{journalImport}/confirm', [JournalImportController::class, 'confirm'])->whereNumber('journalImport')->name('journals.import.confirm');
     Route::resource('journals', JournalEntryController::class)->only(['create', 'store', 'show']);
 
     Route::get('cost-centers/options', [CostCenterController::class, 'options'])->name('cost-centers.options');

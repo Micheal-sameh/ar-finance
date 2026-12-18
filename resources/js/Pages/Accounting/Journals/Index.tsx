@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { BookOpen, Plus } from 'lucide-react';
+import { BookOpen, Plus, Upload } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
@@ -8,6 +8,7 @@ import { Button } from '@/Components/ui/Button';
 import { Card } from '@/Components/ui/Card';
 import { EmptyState } from '@/Components/ui/EmptyState';
 import { ExportButton } from '@/Components/ui/ExportButton';
+import { ImportModal } from '@/Components/ui/ImportModal';
 import { FilterPanel } from '@/Components/ui/FilterPanel';
 import { Input } from '@/Components/ui/Input';
 import { Select } from '@/Components/ui/Select';
@@ -46,6 +47,7 @@ function entryTotal(entry: JournalEntry): number {
 
 export default function JournalsIndex({ entries, filters, authorOptions, viewingAllTenants }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
+    const [importOpen, setImportOpen] = useState(false);
 
     function runSearch(e: FormEvent) {
         e.preventDefault();
@@ -75,6 +77,11 @@ export default function JournalsIndex({ entries, filters, authorOptions, viewing
                 action={
                     (
                         <div className="d-flex gap-2">
+                            {!viewingAllTenants && (
+                                <Button variant="outline" leadingIcon={<Upload size={16} />} onClick={() => setImportOpen(true)}>
+                                    Import from Excel
+                                </Button>
+                            )}
                             {!viewingAllTenants && <ExportButton href={route('journals.export', filters)} />}
                             <Link href={route('journals.create')}>
                                 <Button leadingIcon={<Plus size={16} />}>New Entry</Button>
@@ -194,6 +201,20 @@ export default function JournalsIndex({ entries, filters, authorOptions, viewing
                     </Table>
                 )}
             </Card>
+
+            <ImportModal
+                open={importOpen}
+                onClose={() => setImportOpen(false)}
+                action={route('journals.import')}
+                templateHref={route('journals.import-template')}
+                requiredColumns={['entry', 'date', 'description', 'account_code', 'debit', 'credit', 'cost_center']}
+                optionalColumns={['reference', 'line_description']}
+                notes={[
+                    'One row per journal line. Rows with the same entry value form one journal entry.',
+                    'date, description and reference must match on every row of an entry; each entry must balance.',
+                    'Each line has either a debit or a credit. If any entry is invalid, nothing is posted.',
+                ]}
+            />
         </>
     );
 }

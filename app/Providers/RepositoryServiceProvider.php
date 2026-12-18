@@ -15,6 +15,7 @@ use App\Repositories\Contracts\ExpenseRepositoryInterface;
 use App\Repositories\Contracts\FixedAssetRepositoryInterface;
 use App\Repositories\Contracts\GlMappingRepositoryInterface;
 use App\Repositories\Contracts\InvoiceRepositoryInterface;
+use App\Repositories\Contracts\JournalImportRepositoryInterface;
 use App\Repositories\Contracts\JournalRepositoryInterface;
 use App\Repositories\Contracts\PaymentAccountRepositoryInterface;
 use App\Repositories\Contracts\PayrollRunRepositoryInterface;
@@ -35,6 +36,7 @@ use App\Repositories\Eloquent\EloquentExpenseRepository;
 use App\Repositories\Eloquent\EloquentFixedAssetRepository;
 use App\Repositories\Eloquent\EloquentGlMappingRepository;
 use App\Repositories\Eloquent\EloquentInvoiceRepository;
+use App\Repositories\Eloquent\EloquentJournalImportRepository;
 use App\Repositories\Eloquent\EloquentJournalRepository;
 use App\Repositories\Eloquent\EloquentPaymentAccountRepository;
 use App\Repositories\Eloquent\EloquentPayrollRunRepository;
@@ -50,6 +52,7 @@ class RepositoryServiceProvider extends ServiceProvider
     {
         $this->app->bind(AccountRepositoryInterface::class, EloquentAccountRepository::class);
         $this->app->scoped(JournalRepositoryInterface::class, EloquentJournalRepository::class);
+        $this->app->scoped(JournalImportRepositoryInterface::class, EloquentJournalImportRepository::class);
         $this->app->bind(ClientRepositoryInterface::class, EloquentClientRepository::class);
         $this->app->bind(VendorRepositoryInterface::class, EloquentVendorRepository::class);
         $this->app->bind(InvoiceRepositoryInterface::class, EloquentInvoiceRepository::class);
