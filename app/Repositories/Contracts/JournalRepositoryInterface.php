@@ -28,6 +28,15 @@ interface JournalRepositoryInterface
     public function postedLinesWithAccounts(?string $from = null, ?string $to = null, bool $withEntryDate = false): Collection;
 
     /**
+     * Posted journal lines in a date range, summed in SQL per account and
+     * cost center. Each returned JournalLine carries the group's total
+     * debit/credit plus its account and cost center, so it drops into the
+     * same grouping/summing code as postedLinesWithAccounts() — use this
+     * whenever individual lines and entry dates aren't needed.
+     */
+    public function postedTotalsWithAccounts(?string $from = null, ?string $to = null): Collection;
+
+    /**
      * $costCenterFilter narrows to one center's lines when an int, to
      * lines with no center at all when 'unassigned', or applies no filter
      * when null.

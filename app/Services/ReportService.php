@@ -57,7 +57,7 @@ class ReportService
      */
     public function trialBalance(?string $from = null, ?string $to = null): array
     {
-        $periodLinesByAccount = $this->journals->postedLinesWithAccounts($from, $to)->groupBy('account_id');
+        $periodLinesByAccount = $this->journals->postedTotalsWithAccounts($from, $to)->groupBy('account_id');
 
         $openingBalances = $from
             ? $this->rawBalancesAsOf(Carbon::parse($from)->subDay()->toDateString())
@@ -157,7 +157,7 @@ class ReportService
      */
     private function balancesAsOf(string $asOf): Collection
     {
-        return $this->journals->postedLinesWithAccounts(null, $asOf)
+        return $this->journals->postedTotalsWithAccounts(null, $asOf)
             ->groupBy('account_id')
             ->map(function ($lines) {
                 $account = $lines->first()->account;
@@ -182,7 +182,7 @@ class ReportService
      */
     private function rawBalancesAsOf(string $asOf): Collection
     {
-        return $this->journals->postedLinesWithAccounts(null, $asOf)
+        return $this->journals->postedTotalsWithAccounts(null, $asOf)
             ->groupBy('account_id')
             ->map(function ($lines) {
                 $account = $lines->first()->account;
@@ -218,7 +218,7 @@ class ReportService
      */
     private function netIncomeBetween(?string $from, ?string $to): float
     {
-        $lines = $this->journals->postedLinesWithAccounts($from, $to);
+        $lines = $this->journals->postedTotalsWithAccounts($from, $to);
 
         $revenue = (float) $lines->filter(fn ($line) => $line->account->type === AccountType::Revenue)
             ->sum(fn ($line) => (float) $line->credit - (float) $line->debit);
@@ -692,7 +692,7 @@ class ReportService
      */
     public function balanceSheet(string $asOf): array
     {
-        $lines = $this->journals->postedLinesWithAccounts(null, $asOf);
+        $lines = $this->journals->postedTotalsWithAccounts(null, $asOf);
 
         $byType = $this->cumulativeBalancesByType($lines);
 
@@ -758,7 +758,7 @@ class ReportService
 
         foreach ($columns as $column) {
             $asOf = $column['to'];
-            $byType = $this->cumulativeBalancesByType($this->journals->postedLinesWithAccounts(null, $asOf));
+            $byType = $this->cumulativeBalancesByType($this->journals->postedTotalsWithAccounts(null, $asOf));
 
             $assets = $byType->get(AccountType::Asset->value, collect())->values()->all();
             $liabilities = $byType->get(AccountType::Liability->value, collect())->values()->all();
@@ -920,7 +920,7 @@ class ReportService
         usort($financingRows, fn ($a, $b) => $a['code'] <=> $b['code']);
 
         $depreciation = round(
-            (float) $this->journals->postedLinesWithAccounts($from, $to)
+            (float) $this->journals->postedTotalsWithAccounts($from, $to)
                 ->filter(fn ($line) => in_array($line->account_id, $depreciationAccountIds, true))
                 ->sum('debit'),
             2,
@@ -995,7 +995,7 @@ class ReportService
      */
     private function flowBalancesByType(string $from, string $to, array $types, int|string|null $costCenterFilter = null, ?Collection $prefetchedLines = null): Collection
     {
-        $lines = ($prefetchedLines ?? $this->journals->postedLinesWithAccounts($from, $to))
+        $lines = ($prefetchedLines ?? $this->journals->postedTotalsWithAccounts($from, $to))
             ->filter(fn ($line) => in_array($line->account->type, $types, true));
 
         if ($costCenterFilter === 'unassigned') {
@@ -1103,7 +1103,7 @@ class ReportService
     {
         $centers = $this->costCenters->all();
 
-        $actuals = $this->journals->postedLinesWithAccounts($from, $to)
+        $actuals = $this->journals->postedTotalsWithAccounts($from, $to)
             ->filter(fn ($line) => $line->cost_center_id !== null)
             ->groupBy('cost_center_id')
             ->map(fn ($lines) => [

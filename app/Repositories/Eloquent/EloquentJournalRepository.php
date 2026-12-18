@@ -10,6 +10,8 @@ use App\Repositories\Contracts\JournalRepositoryInterface;
 use App\Support\TenantContext;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class EloquentJournalRepository implements JournalRepositoryInterface
 {
@@ -17,6 +19,11 @@ class EloquentJournalRepository implements JournalRepositoryInterface
      * @var array<string, Collection>
      */
     private array $postedLinesWithAccountsCache = [];
+
+    /**
+     * @var array<string, Collection>
+     */
+    private array $postedTotalsCache = [];
 
     /**
      * @var array<string, Collection>
@@ -38,8 +45,8 @@ class EloquentJournalRepository implements JournalRepositoryInterface
             ->with(['createdBy', 'lines.account', 'tenant:id,name'])
             ->when($filters['source_type'] ?? null, fn ($query, $type) => $query->where('source_type', $type))
             ->when($filters['created_by'] ?? null, fn ($query, $createdBy) => $query->where('created_by', $createdBy))
-            ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('date', '>=', $from))
-            ->when($filters['to'] ?? null, fn ($query, $to) => $query->whereDate('date', '<=', $to))
+            ->when($filters['from'] ?? null, fn ($query, $from) => $query->where('date', '>=', $from))
+            ->when($filters['to'] ?? null, fn ($query, $to) => $query->where('date', '<', $this->dayAfter($to)))
             ->when($filters['search'] ?? null, function ($query, $search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('description', 'like', "%{$search}%")
@@ -63,6 +70,7 @@ class EloquentJournalRepository implements JournalRepositoryInterface
         $entry->lines()->createMany($lines);
 
         $this->postedLinesWithAccountsCache = [];
+        $this->postedTotalsCache = [];
 
         return $entry->load(['lines.account']);
     }
@@ -78,8 +86,8 @@ class EloquentJournalRepository implements JournalRepositoryInterface
         $lines = JournalLine::query()
             ->whereHas('journalEntry', function ($query) use ($from, $to) {
                 $query->whereNotNull('posted_at')
-                    ->when($from, fn ($query, $value) => $query->whereDate('date', '>=', $value))
-                    ->when($to, fn ($query, $value) => $query->whereDate('date', '<=', $value));
+                    ->when($from, fn ($query, $value) => $query->where('date', '>=', $value))
+                    ->when($to, fn ($query, $value) => $query->where('date', '<', $this->dayAfter($value)));
             })
             ->when($withEntryDate, fn ($query) => $query->with('journalEntry:id,date'))
             ->get();
@@ -93,6 +101,52 @@ class EloquentJournalRepository implements JournalRepositoryInterface
         });
 
         return $this->postedLinesWithAccountsCache[$key] = $lines;
+    }
+
+    public function postedTotalsWithAccounts(?string $from = null, ?string $to = null): Collection
+    {
+        $key = $this->tenantCacheKey().'|'.($from ?? '').'|'.($to ?? '');
+
+        if (array_key_exists($key, $this->postedTotalsCache)) {
+            return $this->postedTotalsCache[$key];
+        }
+
+        $tenantId = $this->tenantContext->id();
+
+        $totals = JournalLine::query()
+            ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->whereNotNull('journal_entries.posted_at')
+            ->when($tenantId !== null, fn ($query) => $query->where('journal_entries.tenant_id', $tenantId))
+            ->when($from, fn ($query, $value) => $query->where('journal_entries.date', '>=', $value))
+            ->when($to, fn ($query, $value) => $query->where('journal_entries.date', '<', $this->dayAfter($value)))
+            ->groupBy('journal_lines.account_id', 'journal_lines.cost_center_id')
+            ->select([
+                'journal_lines.account_id',
+                'journal_lines.cost_center_id',
+                DB::raw('SUM(journal_lines.debit) as debit'),
+                DB::raw('SUM(journal_lines.credit) as credit'),
+            ])
+            ->get();
+
+        $accounts = $this->accounts();
+        $costCenters = $this->costCenters();
+
+        $totals->each(function (JournalLine $line) use ($accounts, $costCenters) {
+            $line->setRelation('account', $accounts->get($line->account_id));
+            $line->setRelation('costCenter', $line->cost_center_id ? $costCenters->get($line->cost_center_id) : null);
+        });
+
+        return $this->postedTotalsCache[$key] = $totals;
+    }
+
+    /**
+     * Exclusive upper bound for an inclusive "to" date. Comparing with `<`
+     * the next day keeps the date column un-wrapped (so its index is usable)
+     * and still includes rows stored with a time part, as SQLite does.
+     */
+    private function dayAfter(string $date): string
+    {
+        return Carbon::parse($date)->addDay()->toDateString();
     }
 
     private function accounts(): Collection
@@ -132,8 +186,8 @@ class EloquentJournalRepository implements JournalRepositoryInterface
             )
             ->whereHas('journalEntry', function ($query) use ($from, $to) {
                 $query->whereNotNull('posted_at')
-                    ->when($from, fn ($query, $value) => $query->whereDate('date', '>=', $value))
-                    ->when($to, fn ($query, $value) => $query->whereDate('date', '<=', $value));
+                    ->when($from, fn ($query, $value) => $query->where('date', '>=', $value))
+                    ->when($to, fn ($query, $value) => $query->where('date', '<', $this->dayAfter($value)));
             })
             ->get();
     }
@@ -144,8 +198,8 @@ class EloquentJournalRepository implements JournalRepositoryInterface
             ->where('source_type', $sourceType)
             ->where('source_id', $sourceId)
             ->whereNotNull('posted_at')
-            ->whereDate('date', '>=', $from)
-            ->whereDate('date', '<=', $to)
+            ->where('date', '>=', $from)
+            ->where('date', '<', $this->dayAfter($to))
             ->exists();
     }
 
