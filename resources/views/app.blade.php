@@ -10,7 +10,7 @@
         <link rel="manifest" href="/manifest.webmanifest">
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <meta name="apple-mobile-web-app-title" content="Finance">
+        <meta name="apple-mobile-web-app-title" content="AR finance">
 
         <title inertia>{{ config('app.name', 'Avarewase Finance') }}</title>
 
