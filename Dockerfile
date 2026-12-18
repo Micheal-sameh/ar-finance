@@ -3,10 +3,11 @@
 ########################################
 # 1) Install PHP dependencies
 ########################################
-FROM composer:2 AS vendor
+FROM composer:2 AS vendor-deps
 WORKDIR /build
 COPY composer.json composer.lock ./
-RUN composer install \
+RUN --mount=type=cache,target=/tmp/cache \
+    composer install \
         --no-dev \
         --no-scripts \
         --no-autoloader \
@@ -15,6 +16,9 @@ RUN composer install \
         --ignore-platform-req=ext-exif \
         --ignore-platform-req=ext-gd \
         --ignore-platform-req=php
+
+# Source changes only invalidate from here; vendor-deps stays cached.
+FROM vendor-deps AS vendor
 COPY . .
 RUN composer dump-autoload --optimize --no-dev --classmap-authoritative
 
@@ -24,12 +28,12 @@ RUN composer dump-autoload --optimize --no-dev --classmap-authoritative
 FROM node:22.23.4-alpine AS frontend
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 COPY vite.config.js tsconfig.json ./
 COPY resources ./resources
 # vite.config.js aliases "ziggy-js" straight to this vendor package, so it
 # must exist before `npm run build` resolves resources/js/app.tsx.
-COPY --from=vendor /build/vendor/tightenco/ziggy ./vendor/tightenco/ziggy
+COPY --from=vendor-deps /build/vendor/tightenco/ziggy ./vendor/tightenco/ziggy
 
 ARG VITE_APP_NAME
 ENV VITE_APP_NAME=$VITE_APP_NAME
