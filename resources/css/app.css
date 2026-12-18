@@ -62,6 +62,46 @@ body {
     gap: 0.5rem;
 }
 
+/* Pull-to-refresh indicator (see PullToRefresh.tsx). */
+.af-ptr {
+    position: fixed;
+    top: env(safe-area-inset-top, 0px);
+    left: 50%;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #fff;
+    color: #52758a;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    pointer-events: none;
+}
+
+.af-ptr-spin {
+    animation: af-ptr-spin 0.8s linear infinite;
+}
+
+@keyframes af-ptr-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .af-ptr-spin {
+        animation-duration: 2.4s;
+    }
+}
+
+/* For bars whose first field has help text under it: align to the top so the
+   other controls line up with the input, not with the bottom of its help text. */
+.af-filter-bar-top {
+    align-items: flex-start;
+}
+
 @media (max-width: 575.98px) {
     /* !important overrides the inline max-width some fields set for their
      * desktop column width, so every field still gets its own full-width

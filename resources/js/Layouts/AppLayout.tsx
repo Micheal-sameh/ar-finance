@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { InstallPrompt } from '@/Components/layout/InstallPrompt';
+import { PullToRefresh } from '@/Components/layout/PullToRefresh';
 import { Sidebar } from '@/Components/layout/Sidebar';
 import { Topbar } from '@/Components/layout/Topbar';
 
@@ -34,6 +35,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
     return (
         <div className="fg-app">
+            <PullToRefresh />
             <div className={`app-shell ${collapsed ? 'collapsed' : ''}`}>
                 <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
                 {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
