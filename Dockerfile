@@ -34,7 +34,7 @@ RUN composer dump-autoload --optimize --no-dev --classmap-authoritative
 FROM node:22.23.4-alpine AS frontend
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --prefer-offline --no-audit --no-fund
 COPY vite.config.js tsconfig.json ./
 COPY resources ./resources
 # vite.config.js aliases "ziggy-js" straight to this vendor package, so it
@@ -57,11 +57,13 @@ COPY --from=vendor /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-COPY --from=vendor /build ./
+# --chown applies ownership during the copy; a separate `chown -R .` would
+# rewrite every file (vendor included) into a second, equally large layer.
+COPY --from=vendor --chown=www-data:www-data /build ./
 COPY --from=frontend /app/public/build /opt/frontend-build
 
 RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
-    && chown -R www-data:www-data .
+    && chown -R www-data:www-data storage bootstrap/cache
 
 COPY docker/php/local.ini /usr/local/etc/php/conf.d/local.ini
 COPY docker/supervisord.conf /etc/supervisord.conf
