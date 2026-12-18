@@ -1,0 +1,39 @@
+# syntax=docker/dockerfile:1
+
+########################################
+# PHP base image: php-fpm + system packages + PHP extensions.
+# Slow to build (compiles extensions) and rarely changes, so it is built
+# once as a tagged image and reused by the app Dockerfile:
+#
+#   docker compose --profile base build php-base
+#
+# Rebuild only when the PHP version or the extension list changes.
+########################################
+FROM php:8.3.36-fpm-alpine
+
+COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/bin/
+
+RUN --mount=type=cache,target=/var/cache/apk \
+    apk add \
+        bash \
+        curl \
+        git \
+        unzip \
+        icu-libs \
+        libzip \
+        oniguruma \
+        libpng \
+        libjpeg-turbo \
+        freetype \
+        supervisor \
+    && install-php-extensions \
+        pdo_mysql \
+        mbstring \
+        bcmath \
+        zip \
+        intl \
+        gd \
+        exif \
+        pcntl \
+        opcache \
+        redis

@@ -28,6 +28,15 @@ services:
       - avarewase-finance
       - central_net
 
+  # Slow-to-build PHP base (extensions). Only built on request:
+  #   docker compose --profile base build php-base
+  php-base:
+    profiles: ["base"]
+    build:
+      context: .
+      dockerfile: Dockerfile.base
+    image: avarewase-php-base:8.3
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped

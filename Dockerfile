@@ -1,5 +1,9 @@
 # syntax=docker/dockerfile:1
 
+# Slow-to-build PHP base image, built once from Dockerfile.base (global ARG:
+# it must precede the first FROM to be usable in a later FROM).
+ARG PHP_BASE_IMAGE=avarewase-php-base:8.3
+
 ########################################
 # 1) Install PHP dependencies
 ########################################
@@ -46,34 +50,8 @@ RUN npm run build
 # 3) Runtime image: php-fpm + scheduler/queue worker, managed by supervisor
 #    (nginx/webserver and MySQL are expected to already run on the host)
 ########################################
-FROM php:8.3.36-fpm-alpine AS runtime
-
-COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/bin/
-
-RUN --mount=type=cache,target=/var/cache/apk \
-    apk add \
-        bash \
-        curl \
-        git \
-        unzip \
-        icu-libs \
-        libzip \
-        oniguruma \
-        libpng \
-        libjpeg-turbo \
-        freetype \
-        supervisor \
-    && install-php-extensions \
-        pdo_mysql \
-        mbstring \
-        bcmath \
-        zip \
-        intl \
-        gd \
-        exif \
-        pcntl \
-        opcache \
-        redis
+# Built separately (see Dockerfile.base): `docker compose --profile base build php-base`
+FROM ${PHP_BASE_IMAGE} AS runtime
 
 COPY --from=vendor /usr/bin/composer /usr/bin/composer
 
