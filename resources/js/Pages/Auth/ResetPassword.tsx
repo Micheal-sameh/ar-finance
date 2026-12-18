@@ -2,6 +2,7 @@ import { Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 import { AuthShell } from '@/Components/auth/AuthShell';
 import { Button } from '@/Components/ui/Button';
+import HoneypotField from '@/Components/ui/HoneypotField';
 import { InfoTip } from '@/Components/ui/InfoTip';
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
 }
 
 export default function ResetPassword({ token, email }: Props) {
-    const form = useForm({ token, email, password: '', password_confirmation: '' });
+    const form = useForm({ token, email, password: '', password_confirmation: '', website: '' });
 
     function submit(e: FormEvent) {
         e.preventDefault();
@@ -26,6 +27,7 @@ export default function ResetPassword({ token, email }: Props) {
     return (
         <AuthShell title="Reset password" heading="Choose a new password" description="Use at least 8 characters.">
             <form onSubmit={submit}>
+                <HoneypotField value={form.data.website} onChange={(v) => form.setData('website', v)} />
                 <div className="mb-3">
                     <label htmlFor="email" className="d-block mb-1" style={{ fontSize: '12px', color: 'var(--af-label)' }}>
                         Email

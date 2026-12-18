@@ -3,13 +3,14 @@ import { Eye, EyeOff, Lock, User } from 'lucide-react';
 import { FormEvent, useRef, useState } from 'react';
 import { AuthShell } from '@/Components/auth/AuthShell';
 import { Button } from '@/Components/ui/Button';
+import HoneypotField from '@/Components/ui/HoneypotField';
 import Turnstile, { TurnstileHandle } from '@/Components/ui/Turnstile';
 import { InfoTip } from '@/Components/ui/InfoTip';
 
 export default function Login() {
     const { turnstile_site_key: turnstileSiteKey } = usePage<{ turnstile_site_key?: string }>().props;
     const turnstileRef = useRef<TurnstileHandle>(null);
-    const form = useForm({ identifier: '', password: '', remember: true, 'cf-turnstile-response': '' });
+    const form = useForm({ identifier: '', password: '', website: '', remember: true, 'cf-turnstile-response': '' });
     const [showPassword, setShowPassword] = useState(false);
     const captchaError = (form.errors as Record<string, string | undefined>)['cf-turnstile-response'];
 
@@ -32,6 +33,7 @@ export default function Login() {
             description="Sign in with your email or phone number and password."
         >
             <form onSubmit={submit}>
+                <HoneypotField value={form.data.website} onChange={(v) => form.setData('website', v)} />
                 <div className="mb-3">
                     <label htmlFor="identifier" className="d-block mb-1" style={{ fontSize: '12px', color: 'var(--af-label)' }}>
                         Email or phone number <InfoTip>Use the email or phone number your administrator set up for you.</InfoTip>

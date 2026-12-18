@@ -17,6 +17,7 @@ use App\Http\Controllers\ExchangeRateController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FixedAssetController;
 use App\Http\Controllers\GlMappingController;
+use App\Http\Controllers\HoneypotDecoyController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\JournalEntryController;
 use App\Http\Controllers\JournalImportController;
@@ -36,6 +37,8 @@ use App\Http\Controllers\TenantSwitchController;
 use App\Http\Controllers\TwoFactorChallengeController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VendorController;
+use App\Http\Middleware\RejectHoneypotBots;
+use App\Services\HoneypotService;
 use Illuminate\Support\Facades\Route;
 
 // Email-or-phone + password sign-in. A correct password is never enough on
@@ -43,16 +46,22 @@ use Illuminate\Support\Facades\Route;
 // two-factor routes below finish (or first enrol) the MFA step.
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
+    Route::post('/login', [LoginController::class, 'store'])->middleware(['throttle:10,1', RejectHoneypotBots::class])->name('login.store');
 
     Route::get('/forgot-password', [PasswordResetController::class, 'create'])->name('password.request');
-    Route::post('/forgot-password', [PasswordResetController::class, 'store'])->middleware('throttle:5,1')->name('password.email');
+    Route::post('/forgot-password', [PasswordResetController::class, 'store'])->middleware(['throttle:5,1', RejectHoneypotBots::class])->name('password.email');
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
-    Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware(['throttle:5,1', RejectHoneypotBots::class])->name('password.update');
 
     Route::get('/two-factor', [TwoFactorChallengeController::class, 'show'])->name('two-factor.show');
     Route::post('/two-factor', [TwoFactorChallengeController::class, 'store'])->middleware('throttle:10,1')->name('two-factor.store');
 });
+
+// Honeypot: paths only scanners request. Hits are logged to the `security`
+// channel and the IP is blocked from the guest forms for an hour.
+foreach (app(HoneypotService::class)->decoyPaths() as $decoyPath) {
+    Route::any($decoyPath, HoneypotDecoyController::class);
+}
 
 if (app()->environment('local')) {
     // Not behind auth: a static preview of the ui/ primitive library.

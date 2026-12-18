@@ -2,9 +2,10 @@ import { Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 import { AuthShell } from '@/Components/auth/AuthShell';
 import { Button } from '@/Components/ui/Button';
+import HoneypotField from '@/Components/ui/HoneypotField';
 
 export default function ForgotPassword() {
-    const form = useForm({ email: '' });
+    const form = useForm({ email: '', website: '' });
 
     function submit(e: FormEvent) {
         e.preventDefault();
@@ -18,6 +19,7 @@ export default function ForgotPassword() {
             description="Enter the email on your account and we'll send you a link to reset it."
         >
             <form onSubmit={submit}>
+                <HoneypotField value={form.data.website} onChange={(v) => form.setData('website', v)} />
                 <div className="mb-4">
                     <label htmlFor="email" className="d-block mb-1" style={{ fontSize: '12px', color: 'var(--af-label)' }}>
                         Email
