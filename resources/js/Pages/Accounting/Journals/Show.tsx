@@ -36,6 +36,10 @@ export default function JournalsShow({ entry }: Props) {
                         <div>{entry.reference ?? '—'}</div>
                     </div>
                     <div className="col-md-3">
+                        <div style={{ fontSize: '12px', color: 'var(--af-label)' }}>Receipt number</div>
+                        <div>{entry.receipt_number ?? '—'}</div>
+                    </div>
+                    <div className="col-md-3">
                         <div style={{ fontSize: '12px', color: 'var(--af-label)' }}>Source</div>
                         <div style={{ textTransform: 'capitalize' }}>{entry.source_type}</div>
                     </div>

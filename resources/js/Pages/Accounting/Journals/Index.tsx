@@ -99,7 +99,7 @@ export default function JournalsIndex({ entries, filters, authorOptions, viewing
                     >
                     <form onSubmit={runSearch} className="af-filter-bar">
                         <Input
-                            placeholder="Search description or reference…"
+                            placeholder="Search description, reference or receipt number…"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             style={{ maxWidth: '240px' }}
@@ -173,6 +173,7 @@ export default function JournalsIndex({ entries, filters, authorOptions, viewing
                             <Table.HeadCell className="ps-3">Date</Table.HeadCell>
                             <Table.HeadCell>Description</Table.HeadCell>
                             <Table.HeadCell>Reference</Table.HeadCell>
+                            <Table.HeadCell>Receipt no.</Table.HeadCell>
                             <Table.HeadCell>Source</Table.HeadCell>
                             {viewingAllTenants && <Table.HeadCell>Service</Table.HeadCell>}
                             <Table.HeadCell className="text-end pe-3">Amount</Table.HeadCell>
@@ -187,6 +188,7 @@ export default function JournalsIndex({ entries, filters, authorOptions, viewing
                                     <Table.Cell className="ps-3" label="Date">{formatDate(entry.date)}</Table.Cell>
                                     <Table.Cell label="Description">{entry.description}</Table.Cell>
                                     <Table.Cell label="Reference">{entry.reference ?? '—'}</Table.Cell>
+                                    <Table.Cell label="Receipt no.">{entry.receipt_number ?? '—'}</Table.Cell>
                                     <Table.Cell label="Source">
                                         <Badge variant="neutral">{entry.source_type}</Badge>
                                     </Table.Cell>

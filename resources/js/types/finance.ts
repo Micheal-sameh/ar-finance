@@ -2,6 +2,25 @@ export type AccountType = 'asset' | 'liability' | 'equity' | 'revenue' | 'expens
 export type NormalBalance = 'debit' | 'credit';
 export type JournalSourceType = 'invoice' | 'expense' | 'payroll' | 'manual' | 'depreciation' | 'revaluation' | 'received_payment' | 'booking' | 'donation';
 
+export interface ReceiptBookFilters {
+    search?: string | null;
+    status?: string | null;
+    service?: number | string | null;
+}
+
+export interface ReceiptBook {
+    id: number;
+    tenant_id: number;
+    book_number: number;
+    serial_from: number;
+    serial_to: number;
+    tenant?: { id: number; name: string };
+    /** Total serials in the book, and how many are used / unused. */
+    total?: number;
+    used?: number;
+    unused?: number;
+}
+
 export interface Tenant {
     id: number;
     name: string;
@@ -86,6 +105,7 @@ export interface JournalEntry {
     date: string;
     description: string;
     reference: string | null;
+    receipt_number: string | null;
     source_type: JournalSourceType;
     source_id: number | null;
     created_by: number;
@@ -666,4 +686,30 @@ export interface BudgetSummary {
     has_budget: boolean;
     revenue: { budget: number; actual: number };
     expenses: { budget: number; actual: number };
+}
+
+export interface ReceiptBookSerialRow {
+    serial: number;
+    used: boolean;
+    entries: { id: number; date: string; description: string; reference: string | null; amount: number; posted_by: string | null }[];
+}
+
+export interface ReceiptBookDetails {
+    book: { id: number; tenant_id: number; tenant_name: string; book_number: number; serial_from: number; serial_to: number };
+    summary: {
+        total: number;
+        used: number;
+        unused: number;
+        percent_used: number;
+        next_unused: number | null;
+        last_used_date: string | null;
+        /** Serials written on more than one journal entry. */
+        reused: number;
+    };
+    rows: ReceiptBookSerialRow[];
+    /** How many serials match the filters (all pages). */
+    matching: number;
+    page: number;
+    last_page: number;
+    filters: { status: 'used' | 'unused' | null; search: string | null; from: string | null; to: string | null };
 }

@@ -79,6 +79,7 @@ export function InvoiceLineEditor({ lines, onChange, currency = 'EGP', errors = 
                                 error={errors[`lines.${index}.account_id`]}
                                 placeholder="Revenue account"
                                 filterType="revenue"
+                                floating
                             />
                         </div>
                     </div>

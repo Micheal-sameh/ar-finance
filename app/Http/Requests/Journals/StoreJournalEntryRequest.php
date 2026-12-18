@@ -9,6 +9,8 @@ use App\Enums\JournalSourceType;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Rules\ExistsInTenant;
+use App\Services\ReceiptBookService;
+use App\Support\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Validator;
@@ -26,6 +28,7 @@ class StoreJournalEntryRequest extends FormRequest
             'date' => ['required', 'date'],
             'description' => ['required', 'string', 'max:255'],
             'reference' => ['nullable', 'string', 'max:255'],
+            'receipt_number' => ['nullable', 'string', 'max:50'],
             'lines' => ['required', 'array', 'min:2'],
             'lines.*.account_id' => ['required', new ExistsInTenant('accounts')],
             'lines.*.debit' => ['required', 'numeric', 'min:0'],
@@ -44,6 +47,12 @@ class StoreJournalEntryRequest extends FormRequest
                 if ($hasAmount && empty($line['cost_center_id'])) {
                     $validator->errors()->add("lines.{$index}.cost_center_id", 'The cost center field is required.');
                 }
+            }
+
+            $receiptNumber = trim((string) $this->input('receipt_number', ''));
+
+            if ($receiptNumber !== '' && $problem = app(ReceiptBookService::class)->receiptNumberProblem($receiptNumber, app(TenantContext::class)->id())) {
+                $validator->errors()->add('receipt_number', $problem);
             }
 
             if ($validator->errors()->isNotEmpty()) {

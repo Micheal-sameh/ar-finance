@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { FormEvent, useRef } from 'react';
 import { emptyJournalLine, JournalLineEditor, type JournalLineInput } from '@/Components/finance/JournalLineEditor';
 import { Icon } from '@/Components/layout/Icon';
 import { PageHeader } from '@/Components/layout/PageHeader';
@@ -9,16 +9,28 @@ function formatMoney(value: number): string {
     return `EGP ${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+/** "lines.2.cost_center_id" → "Line 3", so a message says which line it is about. */
+function errorSummary(errors: Record<string, string>): string[] {
+    return Object.entries(errors).map(([key, message]) => {
+        const line = key.match(/^lines\.(\d+)\./);
+
+        return line ? `Line ${Number(line[1]) + 1}: ${message}` : message;
+    });
+}
+
 export default function JournalsCreate() {
+    const summaryRef = useRef<HTMLDivElement>(null);
     const form = useForm<{
         date: string;
         description: string;
         reference: string;
+        receipt_number: string;
         lines: JournalLineInput[];
     }>({
         date: new Date().toISOString().slice(0, 10),
         description: '',
         reference: '',
+        receipt_number: '',
         lines: [emptyJournalLine(), emptyJournalLine()],
     });
 
@@ -38,7 +50,9 @@ export default function JournalsCreate() {
                 credit: line.credit || '0',
             })),
         }));
-        form.post(route('journals.store'));
+        form.post(route('journals.store'), {
+            onError: () => requestAnimationFrame(() => summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })),
+        });
     }
 
     return (
@@ -46,6 +60,17 @@ export default function JournalsCreate() {
             <Head title="New Journal Entry" />
 
             <PageHeader title="New journal entry" subtitle="Record a manual debit and credit entry. Manual entries post directly to the general ledger." />
+
+            {Object.keys(form.errors).length > 0 && (
+                <div ref={summaryRef} role="alert" className="mb-3" style={{ color: 'var(--af-danger)', fontSize: '13px', border: '1px solid var(--af-danger)', borderRadius: 'var(--af-radius-sm)', padding: '10px 14px' }}>
+                    <strong>This entry could not be posted:</strong>
+                    <ul className="mb-0 mt-1 ps-3">
+                        {errorSummary(form.errors as Record<string, string>).map((message) => (
+                            <li key={message}>{message}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
 
             <form onSubmit={submit}>
                 <div className="journal-layout">
@@ -67,6 +92,16 @@ export default function JournalsCreate() {
                                     onChange={(e) => form.setData('reference', e.target.value)}
                                     error={form.errors.reference}
                                     placeholder="Optional"
+                                />
+                                <Input
+                                    label="Receipt number"
+                                    help="Optional. The serial number of the paper receipt this entry was recorded from. It must be a number from a receipt book the platform admin has given to this service, and it then shows as used on that book's page."
+                                    value={form.data.receipt_number}
+                                    onChange={(e) => form.setData('receipt_number', e.target.value)}
+                                    error={form.errors.receipt_number}
+                                    placeholder="Optional"
+                                    maxLength={50}
+                                    inputMode="numeric"
                                 />
                                 <div className="wide">
                                     <Input

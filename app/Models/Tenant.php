@@ -58,6 +58,11 @@ class Tenant extends Model
         return $this->hasMany(Account::class);
     }
 
+    public function receiptBooks(): HasMany
+    {
+        return $this->hasMany(ReceiptBook::class)->orderBy('serial_from');
+    }
+
     public function costCenters(): HasMany
     {
         return $this->hasMany(CostCenter::class);

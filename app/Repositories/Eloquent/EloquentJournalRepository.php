@@ -50,7 +50,8 @@ class EloquentJournalRepository implements JournalRepositoryInterface
             ->when($filters['search'] ?? null, function ($query, $search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('description', 'like', "%{$search}%")
-                        ->orWhere('reference', 'like', "%{$search}%");
+                        ->orWhere('reference', 'like', "%{$search}%")
+                        ->orWhere('receipt_number', 'like', "%{$search}%");
                 });
             })
             ->orderByDesc('date')

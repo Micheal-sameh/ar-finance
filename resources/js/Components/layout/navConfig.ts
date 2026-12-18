@@ -104,7 +104,10 @@ export const navConfig: NavConfigGroup[] = [
     },
     {
         label: 'Settings',
-        items: [{ label: 'Users', routeName: 'users.index', icon: ShieldCheck, permission: 'users.view' }],
+        items: [
+            { label: 'Users', routeName: 'users.index', icon: ShieldCheck, permission: 'users.view' },
+            { label: 'Receipt Books', routeName: 'receipt-books.index', icon: BookOpen, permission: 'users.view' },
+        ],
     },
     {
         label: 'Platform',
@@ -112,6 +115,7 @@ export const navConfig: NavConfigGroup[] = [
         items: [
             { label: 'Dashboard', routeName: 'platform.dashboard', icon: Globe },
             { label: 'Services', routeName: 'platform.tenants.index', icon: Building2 },
+            { label: 'Receipt Books', routeName: 'platform.receipt-books.index', icon: BookOpen },
             { label: 'Treasury', routeName: 'treasury.index', icon: Vault },
         ],
     },

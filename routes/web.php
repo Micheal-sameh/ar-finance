@@ -26,11 +26,13 @@ use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PayrollRunController;
 use App\Http\Controllers\Platform\DashboardController as PlatformDashboardController;
+use App\Http\Controllers\Platform\ReceiptBookController;
 use App\Http\Controllers\Platform\ReportController as PlatformReportController;
 use App\Http\Controllers\Platform\SwitchTenantController;
 use App\Http\Controllers\Platform\TenantController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PurchaseOrderController;
+use App\Http\Controllers\ReceiptBookController as TenantReceiptBookController;
 use App\Http\Controllers\ReceivedPaymentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TenantSwitchController;
@@ -93,6 +95,12 @@ Route::middleware(['auth', 'active', 'permission:platform.access', 'throttle:240
 
     Route::put('tenants/{tenant}/modules', [TenantController::class, 'updateModules'])->name('tenants.modules');
     Route::resource('tenants', TenantController::class)->only(['index', 'store', 'update']);
+
+    Route::get('receipt-books', [ReceiptBookController::class, 'index'])->name('receipt-books.index');
+    Route::get('receipt-books/{receiptBook}', [ReceiptBookController::class, 'show'])->whereNumber('receiptBook')->name('receipt-books.show');
+    Route::post('tenants/{tenant}/receipt-books', [ReceiptBookController::class, 'store'])->name('tenants.receipt-books.store');
+    Route::put('tenants/{tenant}/receipt-books/{receiptBook}', [ReceiptBookController::class, 'update'])->scopeBindings()->name('tenants.receipt-books.update');
+    Route::delete('tenants/{tenant}/receipt-books/{receiptBook}', [ReceiptBookController::class, 'destroy'])->scopeBindings()->name('tenants.receipt-books.destroy');
 
     Route::post('users', [UserController::class, 'store'])->name('users.store');
     Route::put('users/{user}/tenant', [UserController::class, 'assignTenant'])->name('users.assign-tenant');
@@ -233,6 +241,9 @@ Route::middleware(['auth', 'active', 'tenant', 'throttle:240,1'])->group(functio
     Route::get('revaluation', [CurrencyRevaluationController::class, 'index'])->name('revaluation.index');
     Route::get('revaluation/export', [CurrencyRevaluationController::class, 'export'])->name('revaluation.export');
     Route::post('revaluation', [CurrencyRevaluationController::class, 'revalue'])->name('revaluation.revalue');
+
+    Route::get('receipt-books', [TenantReceiptBookController::class, 'index'])->name('receipt-books.index');
+    Route::get('receipt-books/{receiptBook}', [TenantReceiptBookController::class, 'show'])->whereNumber('receiptBook')->name('receipt-books.show');
 
     Route::get('gl-mapping', [GlMappingController::class, 'index'])->name('gl-mapping.index');
     Route::put('gl-mapping', [GlMappingController::class, 'update'])->name('gl-mapping.update');

@@ -57,11 +57,12 @@ class JournalEntryController extends Controller
             $entry->date->toDateString(),
             $entry->description,
             $entry->reference,
+            $entry->receipt_number,
             $entry->source_type->value,
             (float) $entry->lines->sum('debit'),
         ]);
 
-        return $this->exportXlsx('journal-entries.xlsx', ['Date', 'Description', 'Reference', 'Source', 'Amount'], $rows);
+        return $this->exportXlsx('journal-entries.xlsx', ['Date', 'Description', 'Reference', 'Receipt number', 'Source', 'Amount'], $rows);
     }
 
     public function create(): Response

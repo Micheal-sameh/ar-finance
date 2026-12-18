@@ -21,6 +21,7 @@ class JournalEntry extends Model
         'date',
         'description',
         'reference',
+        'receipt_number',
         'source_type',
         'source_id',
         'created_by',

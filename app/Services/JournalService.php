@@ -251,6 +251,7 @@ class JournalService
                     'date' => $data->date,
                     'description' => $data->description,
                     'reference' => $data->reference,
+                    'receipt_number' => $data->receiptNumber,
                     'source_type' => $data->sourceType,
                     'source_id' => $data->sourceId,
                     'created_by' => $data->createdBy,

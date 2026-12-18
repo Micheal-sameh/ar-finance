@@ -69,6 +69,7 @@ export function JournalLineEditor({ lines, onChange, errors = {} }: JournalLineE
                             value={line.account_id}
                             onChange={(accountId) => updateLine(index, { account_id: accountId, cost_center_id: null })}
                             error={errors[`lines.${index}.account_id`]}
+                            floating
                         />
                     </div>
                     <div>

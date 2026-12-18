@@ -17,8 +17,8 @@ final readonly class CreateJournalEntryData
         public ?int $sourceId,
         public int $createdBy,
         public array $lines,
-    ) {
-    }
+        public ?string $receiptNumber = null,
+    ) {}
 
     public static function fromArray(array $data): self
     {
@@ -29,6 +29,7 @@ final readonly class CreateJournalEntryData
             sourceType: JournalSourceType::from($data['source_type'] ?? 'manual'),
             sourceId: isset($data['source_id']) ? (int) $data['source_id'] : null,
             createdBy: (int) $data['created_by'],
+            receiptNumber: $data['receipt_number'] ?? null,
             lines: array_map(
                 fn (array $line) => JournalLineData::fromArray($line),
                 $data['lines'],

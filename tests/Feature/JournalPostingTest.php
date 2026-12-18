@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\AccountType;
 use App\Models\Account;
 use App\Models\CostCenter;
+use App\Models\ReceiptBook;
 use App\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -63,6 +64,60 @@ class JournalPostingTest extends TestCase
         $this->assertDatabaseHas('journal_entries', ['description' => 'Cash sale']);
         $this->assertDatabaseHas('journal_lines', ['account_id' => $cash->id, 'credit' => 150]);
         $this->assertDatabaseHas('journal_lines', ['account_id' => $revenue->id, 'debit' => 150]);
+    }
+
+    public function test_a_receipt_number_is_optional_saved_searchable_and_length_limited(): void
+    {
+        ReceiptBook::factory()->create(['tenant_id' => $this->tenant->id, 'book_number' => 1, 'serial_from' => 1, 'serial_to' => 100]);
+        $cash = $this->account('1000', 'Cash', AccountType::Asset, 'debit');
+        $revenue = $this->account('4000', 'Sales Revenue', AccountType::Revenue, 'credit');
+        $center = CostCenter::create(['tenant_id' => $this->tenant->id, 'name' => 'General', 'type' => 'profit']);
+        $payload = fn (string $description, array $extra = []) => [
+            'date' => now()->toDateString(),
+            'description' => $description,
+            'lines' => [
+                ['account_id' => $cash->id, 'debit' => 0, 'credit' => 50, 'cost_center_id' => $center->id],
+                ['account_id' => $revenue->id, 'debit' => 50, 'credit' => 0, 'cost_center_id' => $center->id],
+            ],
+        ] + $extra;
+
+        $this->actingAs($this->user)->post(route('journals.store'), $payload('With receipt', ['receipt_number' => '57']))->assertSessionHasNoErrors();
+        $this->actingAs($this->user)->post(route('journals.store'), $payload('Without receipt'))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('journal_entries', ['description' => 'With receipt', 'receipt_number' => '57']);
+        $this->assertDatabaseHas('journal_entries', ['description' => 'Without receipt', 'receipt_number' => null]);
+
+        $this->actingAs($this->user)->get(route('journals.index', ['search' => '57']))
+            ->assertInertia(fn ($page) => $page->has('entries.data', 1)->where('entries.data.0.receipt_number', '57'));
+
+        $this->actingAs($this->user)->post(route('journals.store'), $payload('Too long', ['receipt_number' => str_repeat('9', 51)]))
+            ->assertSessionHasErrors('receipt_number');
+    }
+
+    public function test_a_receipt_number_must_be_a_serial_in_a_book_given_to_this_service(): void
+    {
+        $cash = $this->account('1000', 'Cash', AccountType::Asset, 'debit');
+        $revenue = $this->account('4000', 'Sales Revenue', AccountType::Revenue, 'credit');
+        $center = CostCenter::create(['tenant_id' => $this->tenant->id, 'name' => 'General', 'type' => 'profit']);
+        $other = Tenant::create(['name' => 'Other', 'slug' => 'other', 'base_currency' => 'EGP']);
+        ReceiptBook::factory()->create(['tenant_id' => $this->tenant->id, 'book_number' => 1, 'serial_from' => 1, 'serial_to' => 100]);
+        ReceiptBook::factory()->create(['tenant_id' => $other->id, 'book_number' => 2, 'serial_from' => 101, 'serial_to' => 200]);
+        $post = fn (string $receipt) => $this->actingAs($this->user)->post(route('journals.store'), [
+            'date' => now()->toDateString(),
+            'description' => 'Receipt check',
+            'receipt_number' => $receipt,
+            'lines' => [
+                ['account_id' => $cash->id, 'debit' => 0, 'credit' => 10, 'cost_center_id' => $center->id],
+                ['account_id' => $revenue->id, 'debit' => 10, 'credit' => 0, 'cost_center_id' => $center->id],
+            ],
+        ]);
+
+        $post('300')->assertSessionHasErrors(['receipt_number' => 'Receipt number 300 has not been given to any service — it is not in any receipt book.']);
+        $post('150')->assertSessionHasErrors(['receipt_number' => 'Receipt number 150 belongs to a receipt book given to another service, not this one.']);
+        $post('B7-3')->assertSessionHasErrors('receipt_number');
+        $this->assertDatabaseCount('journal_entries', 0);
+
+        $post('100')->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('journal_entries', ['receipt_number' => '100']);
     }
 
     public function test_unbalanced_journal_entry_is_rejected_with_no_rows_written(): void
