@@ -4,6 +4,12 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
+        <meta name="theme-color" content="#52758A">
+        <link rel="manifest" href="/manifest.webmanifest">
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-title" content="Finance">
+
         <title inertia>{{ config('app.name', 'Avarewase Finance') }}</title>
 
         <link rel="preconnect" href="https://fonts.bunny.net">

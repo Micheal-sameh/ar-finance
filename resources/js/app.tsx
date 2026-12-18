@@ -13,6 +13,12 @@ declare global {
     const route: typeof routeFn;
 }
 
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    });
+}
+
 const appName = import.meta.env.VITE_APP_NAME || 'Avarewase Finance';
 
 // Pages under these prefixes render outside the authenticated app chrome
