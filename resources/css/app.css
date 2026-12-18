@@ -483,14 +483,6 @@ body {
     }
 }
 
-/* Single-column forms on small phones: half-width selects and account pickers
- * truncate their labels ("EGP — Egyptia…") at ~160px. */
-@media (max-width: 575.98px) {
-    .form-grid {
-        grid-template-columns: minmax(0, 1fr) !important;
-    }
-}
-
 /* Journal lines: account, memo, debit/credit pair, cost center, remove. */
 @media (max-width: 767.98px) {
     .journal-head,
@@ -545,6 +537,14 @@ body {
     .form-grid input:not([type='checkbox']),
     .form-grid select {
         max-width: 100%;
+    }
+}
+
+/* Single-column forms on small phones: half-width selects and account pickers
+ * truncate their labels ("EGP — Egyptia…") at ~160px. */
+@media (max-width: 575.98px) {
+    .form-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
     }
 }
 
