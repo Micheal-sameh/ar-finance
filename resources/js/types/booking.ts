@@ -3,6 +3,17 @@ import type { AccountOption, CostCenterOption, Paginated } from '@/types/finance
 export type BookingStatus = 'confirmed' | 'paid' | 'cancelled';
 export type BookingRateType = 'hourly' | 'flat';
 export type BookingRecurrence = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+export type BookingPaymentMethod = 'cash' | 'bank_transfer' | 'pos' | 'instapay';
+export type BookingDiscountType = 'percent' | 'fixed';
+
+/** The accounts each payment method can be paid into; the first is the default. */
+export type PaymentAccountOptions = Record<string, { id: number; label: string }[]>;
+
+/** The time range being booked, as <input type="datetime-local"> values. */
+export interface BookingSlot {
+    start: string;
+    end: string;
+}
 
 export interface BookingType {
     id: number;
@@ -67,10 +78,10 @@ export interface BookingEvent {
     recurrence_until: string | null;
     is_exclusive: boolean;
     price: string;
-    discount_type: 'percent' | 'fixed' | null;
+    discount_type: BookingDiscountType | null;
     discount_value: string | null;
     discount_amount: string;
-    payment_method: 'cash' | 'bank_transfer' | 'pos' | null;
+    payment_method: BookingPaymentMethod | null;
     payment_method_label: string | null;
     payment_reference: string | null;
     /** Owning tenant's name — only present when a Platform Admin is viewing the combined "All tenants" list. */

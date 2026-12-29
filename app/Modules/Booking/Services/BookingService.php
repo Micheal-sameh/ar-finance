@@ -229,15 +229,9 @@ class BookingService
     }
 
     /**
-     * Cancels the booking. If it was already paid, each journal entry posted
-     * for it is reversed as its own entry (debits and credits swapped, same
-     * accounts and cost centers), so the money and revenue come back out of
-     * the books exactly where they went in — all in one transaction.
-     */
-    /**
      * Cancels a booking. Bookings are paid when they are made, so what was
-     * collected is returned: each ledger entry posted for it is reversed as
-     * its own entry, crediting the account it was originally debited to.
+     * collected is returned by reversing its ledger entries, all in one
+     * transaction.
      */
     public function cancel(Booking $booking): Booking
     {
@@ -246,22 +240,7 @@ class BookingService
         }
 
         return DB::transaction(function () use ($booking) {
-            foreach ($this->bookings->journalEntries($booking) as $entry) {
-                $this->journals->postJournalEntry(new CreateJournalEntryData(
-                    date: now()->toDateString(),
-                    description: "Cancelled Booking #{$booking->id} — reversal of: {$entry->description}",
-                    reference: null,
-                    sourceType: JournalSourceType::Booking,
-                    sourceId: $booking->id,
-                    createdBy: auth()->id(),
-                    lines: $entry->lines->map(fn ($line) => new JournalLineData(
-                        accountId: $line->account_id,
-                        debit: (float) $line->credit,
-                        credit: (float) $line->debit,
-                        costCenterId: $line->cost_center_id,
-                    ))->all(),
-                ));
-            }
+            $this->reverseJournalEntries($booking);
 
             return $this->bookings->update($booking, ['status' => BookingStatus::Cancelled]);
         });
@@ -299,6 +278,11 @@ class BookingService
         return $this->bookings->update($booking, ['status' => BookingStatus::Paid, 'paid_at' => now()]);
     }
 
+    /**
+     * Each journal entry posted for the booking is reversed as its own entry
+     * (debits and credits swapped, same accounts and cost centers), so the
+     * money and revenue come back out of the books exactly where they went in.
+     */
     private function reverseJournalEntries(Booking $booking): void
     {
         foreach ($this->bookings->journalEntries($booking) as $entry) {
