@@ -22,15 +22,35 @@ class EnsureUserIsActive
     {
         $user = $request->user();
 
-        if ($user instanceof User && ($user->status === UserStatus::Suspended || $this->hasNoActiveTenant($user))) {
+        if (! $user instanceof User) {
+            return $next($request);
+        }
+
+        $error = match (true) {
+            $user->status === UserStatus::Suspended => 'Your account has been suspended. Contact your administrator.',
+            $this->hasNoTenant($user) => 'Your account is not assigned to any service. Contact your administrator.',
+            $this->hasNoActiveTenant($user) => 'Your account has been suspended. Contact your administrator.',
+            default => null,
+        };
+
+        if ($error !== null) {
             auth()->guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->with('error', 'Your account has been suspended. Contact your administrator.');
+            return redirect()->route('login')->with('error', $error);
         }
 
         return $next($request);
+    }
+
+    /**
+     * TenantScope does not filter when there is no tenant, so anyone but a
+     * platform user without one would see every tenant's records.
+     */
+    private function hasNoTenant(User $user): bool
+    {
+        return ! $user->isPlatformAdmin() && $user->tenants()->doesntExist();
     }
 
     /**
@@ -41,7 +61,7 @@ class EnsureUserIsActive
      */
     private function hasNoActiveTenant(User $user): bool
     {
-        if ($user->tenant_id === null || $user->isPlatformAdmin()) {
+        if ($user->isPlatformAdmin()) {
             return false;
         }
 

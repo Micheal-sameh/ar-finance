@@ -73,6 +73,52 @@ class CrossTenantSecurityTest extends TestCase
         $this->assertTrue($platformAdmin->fresh()->hasRole('Platform Admin'));
     }
 
+    public function test_tenant_admin_cannot_grant_the_portal_manager_role(): void
+    {
+        $this->actingAs($this->userWithRole('Super Admin'));
+        $colleague = $this->userWithRole('Viewer');
+
+        $this->put(route('users.update', $colleague), ['status' => 'active', 'role' => 'Portal Manager'])
+            ->assertInvalid(['role']);
+
+        $this->assertTrue($colleague->fresh()->hasRole('Viewer'));
+        $this->assertFalse($colleague->fresh()->hasRole('Portal Manager'));
+    }
+
+    public function test_tenant_admin_is_not_offered_platform_roles(): void
+    {
+        $this->actingAs($this->userWithRole('Super Admin'));
+
+        $this->get(route('users.index'))->assertInertia(fn ($page) => $page->where(
+            'availableRoles',
+            fn ($roles) => collect($roles)->intersect(['Platform Admin', 'Portal Manager'])->isEmpty(),
+        ));
+    }
+
+    public function test_demoted_portal_manager_with_no_service_is_signed_out(): void
+    {
+        $user = User::factory()->create(['tenant_id' => null]);
+        $user->assignRole('Viewer');
+
+        $this->actingAs($user)->get(route('accounts.index'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error', 'Your account is not assigned to any service. Contact your administrator.');
+
+        $this->assertGuest();
+    }
+
+    public function test_user_removed_from_every_service_is_signed_out(): void
+    {
+        $user = $this->userWithRole('Accountant');
+        $this->actingAs($this->userWithRole('Platform Admin'))
+            ->put(route('platform.users.assign-tenant', $user), ['tenant_ids' => []])
+            ->assertRedirect(route('users.index'));
+
+        $this->actingAs($user->fresh())->get(route('accounts.index'))->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
+
     public function test_foreign_tenant_records_are_rejected_by_validation(): void
     {
         $this->actingAs($this->userWithRole('Super Admin'));

@@ -50,7 +50,11 @@ class UserController extends Controller
 
         $canAssignTenant = $viewingAllTenants && $request->user()->can('tenants.manage');
         $canAssignRole = $viewingAllTenants && $request->user()->can('users.manage');
-        $canGrantPlatformAdmin = $request->user()->hasRole('Platform Admin');
+        $ungrantableRoles = match (true) {
+            $request->user()->hasRole('Platform Admin') => [],
+            $request->user()->isPlatformAdmin() => ['Platform Admin'],
+            default => ['Platform Admin', 'Portal Manager'],
+        };
 
         return Inertia::render('Settings/Users/Index', [
             'users' => $users,
@@ -61,7 +65,7 @@ class UserController extends Controller
             'canCreate' => $canAssignTenant,
             'canEditDetails' => $request->user()->can('users.manage'),
             'availableRoles' => Role::query()->where('guard_name', 'web')
-                ->when(! $canGrantPlatformAdmin, fn ($query) => $query->where('name', '!=', 'Platform Admin'))
+                ->whereNotIn('name', $ungrantableRoles)
                 ->orderBy('name')
                 ->pluck('name'),
             'tenants' => $canAssignTenant ? Tenant::query()->orderBy('name')->get(['id', 'name']) : [],

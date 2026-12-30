@@ -7,9 +7,9 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Blocks granting the Platform Admin role to anyone unless the acting
- * user already holds it themselves — Portal Manager shares every other
- * permission but must never be able to escalate someone to Platform Admin.
+ * Both platform roles reach every tenant, so only platform users may grant
+ * them. Platform Admin is stricter still: only a Platform Admin can grant it,
+ * so a Portal Manager can never escalate anyone to it.
  */
 class GrantableRole implements ValidationRule
 {
@@ -17,6 +17,10 @@ class GrantableRole implements ValidationRule
     {
         if ($value === 'Platform Admin' && ! Auth::user()->hasRole('Platform Admin')) {
             $fail('Only a Platform Admin can grant the Platform Admin role.');
+        }
+
+        if ($value === 'Portal Manager' && ! Auth::user()->isPlatformAdmin()) {
+            $fail('Only a Platform Admin or Portal Manager can grant the Portal Manager role.');
         }
     }
 }
