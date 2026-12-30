@@ -15,7 +15,7 @@ const variantStyles: Record<ButtonVariant, React.CSSProperties> = {
         backgroundColor: 'var(--af-primary)',
         borderColor: 'var(--af-primary)',
         color: '#fff',
-        boxShadow: '0 2px 5px rgba(37, 99, 235, 0.2)',
+        boxShadow: '0 2px 5px rgba(45, 58, 61, 0.2)',
     },
     outline: {
         backgroundColor: 'var(--af-surface)',

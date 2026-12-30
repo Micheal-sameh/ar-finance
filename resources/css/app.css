@@ -9,11 +9,11 @@
     --af-bg: #f2f2ed;
     --af-surface: #fbfbf8;
     --af-text: #34444a;
-    --af-label: #748084;
+    --af-label: #5c686c;
     --af-border: #d9ddd8;
-    --af-success: #527864;
-    --af-danger: #a75f5f;
-    --af-warning: #9b7848;
+    --af-success: #456855;
+    --af-danger: #964f4f;
+    --af-warning: #7d5f34;
     --af-info: #52758a;
 
     --af-radius: 12px;
@@ -25,6 +25,41 @@
 
     --font-sans: 'Inter', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
+}
+
+/* Bootstrap ships its own blue for links, checkboxes, primary buttons and
+   focus rings; point them at the brand colours instead. */
+:root {
+    --bs-link-color: var(--af-primary-hover);
+    --bs-link-color-rgb: 63, 97, 116;
+    --bs-link-hover-color: var(--af-navy);
+    --bs-link-hover-color-rgb: 41, 57, 64;
+    --bs-focus-ring-color: rgba(82, 117, 138, 0.25);
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--af-primary);
+    --bs-btn-border-color: var(--af-primary);
+    --bs-btn-hover-bg: var(--af-primary-hover);
+    --bs-btn-hover-border-color: var(--af-primary-hover);
+    --bs-btn-active-bg: var(--af-primary-hover);
+    --bs-btn-active-border-color: var(--af-primary-hover);
+    --bs-btn-disabled-bg: var(--af-primary);
+    --bs-btn-disabled-border-color: var(--af-primary);
+    --bs-btn-focus-shadow-rgb: 82, 117, 138;
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--af-primary);
+    box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
+.form-check-input:checked,
+.form-check-input[type='checkbox']:indeterminate {
+    background-color: var(--af-primary);
+    border-color: var(--af-primary);
 }
 
 @keyframes af-dev-switcher-pulse {

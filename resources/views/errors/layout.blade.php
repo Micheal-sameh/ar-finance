@@ -16,7 +16,7 @@
                 --af-bg: #f2f2ed;
                 --af-surface: #fbfbf8;
                 --af-text: #34444a;
-                --af-label: #748084;
+                --af-label: #5c686c;
                 --af-border: #d9ddd8;
             }
             * { box-sizing: border-box; }

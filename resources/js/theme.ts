@@ -11,11 +11,11 @@ export const colors = {
     bg: '#F2F2ED',
     surface: '#FBFBF8',
     text: '#34444A',
-    label: '#748084',
+    label: '#5c686c',
     border: '#D9DDD8',
-    success: '#527864',
-    danger: '#A75F5F',
-    warning: '#9B7848',
+    success: '#456855',
+    danger: '#964f4f',
+    warning: '#7d5f34',
     info: '#52758A',
 } as const;
 
