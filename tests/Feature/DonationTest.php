@@ -16,6 +16,7 @@ use App\Modules\Donations\Services\DonationService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class DonationTest extends TestCase
@@ -45,6 +46,9 @@ class DonationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // No rate is on file unless a test puts one there.
+        Http::fake(['*' => Http::response('', 404)]);
 
         $this->seed(RolePermissionSeeder::class);
 
@@ -226,6 +230,16 @@ class DonationTest extends TestCase
         $this->assertDatabaseHas('journal_lines', ['account_id' => $this->pos->id, 'debit' => 250.00]);
         $this->assertDatabaseMissing('journal_lines', ['account_id' => $this->cash->id]);
         $this->assertSame([1, 2, 3], Donation::orderBy('id')->pluck('receipt_number')->all());
+    }
+
+    public function test_the_rate_on_file_wins_over_a_typed_one(): void
+    {
+        DB::table('exchange_rates')->insert(['base_currency' => 'EGP', 'currency_code' => 'USD', 'rate' => 50, 'rate_date' => '2026-11-01', 'source' => 'manual', 'fetched_at' => now()]);
+
+        $donation = $this->record(['amount' => 100, 'currency' => 'USD', 'exchange_rate' => 0.0001]);
+
+        $this->assertEquals(50.0, (float) $donation->exchange_rate);
+        $this->assertEquals(5000.0, (float) $donation->base_amount);
     }
 
     public function test_a_foreign_currency_donation_is_posted_in_the_base_currency(): void

@@ -9,6 +9,7 @@ use App\Models\PurchaseOrder;
 use App\Repositories\Contracts\PurchaseOrderRepositoryInterface;
 use App\Support\TenantContext;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -55,20 +56,28 @@ class PurchaseOrderService
 
     public function send(PurchaseOrder $purchaseOrder): PurchaseOrder
     {
-        if ($purchaseOrder->status->value !== 'draft') {
-            throw new RuntimeException("Purchase order {$purchaseOrder->po_number} has already been sent.");
-        }
+        return DB::transaction(function () use ($purchaseOrder) {
+            $purchaseOrder->lockAndRefresh();
 
-        return $this->purchaseOrders->updateStatus($purchaseOrder, 'sent');
+            if ($purchaseOrder->status->value !== 'draft') {
+                throw new RuntimeException("Purchase order {$purchaseOrder->po_number} has already been sent.");
+            }
+
+            return $this->purchaseOrders->updateStatus($purchaseOrder, 'sent');
+        });
     }
 
     public function cancel(PurchaseOrder $purchaseOrder): PurchaseOrder
     {
-        if (! $purchaseOrder->status->isOpenForConversion()) {
-            throw new RuntimeException("Purchase order {$purchaseOrder->po_number} can no longer be cancelled.");
-        }
+        return DB::transaction(function () use ($purchaseOrder) {
+            $purchaseOrder->lockAndRefresh();
 
-        return $this->purchaseOrders->updateStatus($purchaseOrder, 'cancelled');
+            if (! $purchaseOrder->status->isOpenForConversion()) {
+                throw new RuntimeException("Purchase order {$purchaseOrder->po_number} can no longer be cancelled.");
+            }
+
+            return $this->purchaseOrders->updateStatus($purchaseOrder, 'cancelled');
+        });
     }
 
     /**
@@ -83,14 +92,18 @@ class PurchaseOrderService
         string $dueDate,
         int $payableAccountId,
     ): Bill {
-        if (! $purchaseOrder->status->isOpenForConversion()) {
-            throw new RuntimeException("Purchase order {$purchaseOrder->po_number} cannot be converted to a bill.");
-        }
+        return DB::transaction(function () use ($purchaseOrder, $billNumber, $billDate, $dueDate, $payableAccountId) {
+            $purchaseOrder->lockAndRefresh();
 
-        $bill = $this->bills->createFromPurchaseOrder($purchaseOrder, $billNumber, $billDate, $dueDate, $payableAccountId);
+            if (! $purchaseOrder->status->isOpenForConversion()) {
+                throw new RuntimeException("Purchase order {$purchaseOrder->po_number} cannot be converted to a bill.");
+            }
 
-        $this->purchaseOrders->updateStatus($purchaseOrder, 'closed');
+            $bill = $this->bills->createFromPurchaseOrder($purchaseOrder, $billNumber, $billDate, $dueDate, $payableAccountId);
 
-        return $bill;
+            $this->purchaseOrders->updateStatus($purchaseOrder, 'closed');
+
+            return $bill;
+        });
     }
 }

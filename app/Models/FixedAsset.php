@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DepreciationMethod;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToTenant;
+use App\Models\Concerns\LocksForUpdate;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,7 @@ class FixedAsset extends Model
     use Auditable;
     use BelongsToTenant;
     use HasFactory;
+    use LocksForUpdate;
 
     protected $fillable = [
         'tenant_id',

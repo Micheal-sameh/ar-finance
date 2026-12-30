@@ -126,7 +126,7 @@ class DonationService
     {
         $base = $this->baseCurrency();
         $currency = $data->currency ?? $base;
-        $rate = $currency === $base ? 1.0 : ($data->exchangeRate ?? $this->exchangeRates->rateFor($currency, $data->donatedAt));
+        $rate = $currency === $base ? 1.0 : ($this->exchangeRates->rateFor($currency, $data->donatedAt) ?? $data->exchangeRate);
 
         if ($rate === null || $rate <= 0) {
             throw new RuntimeException("No exchange rate is available for {$currency} — enter the rate to {$base} yourself.");
@@ -207,18 +207,22 @@ class DonationService
      */
     public function requestCancel(Donation $donation, int $userId, ?string $reason): Donation
     {
-        if ($donation->status !== DonationStatus::Received) {
-            throw new RuntimeException($donation->status === DonationStatus::Cancelled
-                ? 'This donation is already cancelled.'
-                : 'A cancellation has already been requested for this donation.');
-        }
+        return DB::transaction(function () use ($donation, $userId, $reason) {
+            $donation->lockAndRefresh();
 
-        return $this->donations->update($donation, [
-            'status' => DonationStatus::CancelRequested,
-            'cancel_reason' => $reason,
-            'cancel_requested_at' => now(),
-            'cancel_requested_by' => $userId,
-        ]);
+            if ($donation->status !== DonationStatus::Received) {
+                throw new RuntimeException($donation->status === DonationStatus::Cancelled
+                    ? 'This donation is already cancelled.'
+                    : 'A cancellation has already been requested for this donation.');
+            }
+
+            return $this->donations->update($donation, [
+                'status' => DonationStatus::CancelRequested,
+                'cancel_reason' => $reason,
+                'cancel_requested_at' => now(),
+                'cancel_requested_by' => $userId,
+            ]);
+        });
     }
 
     /**
@@ -226,11 +230,15 @@ class DonationService
      */
     public function approveCancel(Donation $donation, int $userId): Donation
     {
-        if ($donation->status !== DonationStatus::CancelRequested) {
-            throw new RuntimeException('This donation has no cancellation request to approve.');
-        }
+        return DB::transaction(function () use ($donation, $userId) {
+            $donation->lockAndRefresh();
 
-        return $this->reverse($donation, $userId);
+            if ($donation->status !== DonationStatus::CancelRequested) {
+                throw new RuntimeException('This donation has no cancellation request to approve.');
+            }
+
+            return $this->reverse($donation, $userId);
+        });
     }
 
     /**
@@ -238,16 +246,20 @@ class DonationService
      */
     public function rejectCancel(Donation $donation): Donation
     {
-        if ($donation->status !== DonationStatus::CancelRequested) {
-            throw new RuntimeException('This donation has no cancellation request to reject.');
-        }
+        return DB::transaction(function () use ($donation) {
+            $donation->lockAndRefresh();
 
-        return $this->donations->update($donation, [
-            'status' => DonationStatus::Received,
-            'cancel_reason' => null,
-            'cancel_requested_at' => null,
-            'cancel_requested_by' => null,
-        ]);
+            if ($donation->status !== DonationStatus::CancelRequested) {
+                throw new RuntimeException('This donation has no cancellation request to reject.');
+            }
+
+            return $this->donations->update($donation, [
+                'status' => DonationStatus::Received,
+                'cancel_reason' => null,
+                'cancel_requested_at' => null,
+                'cancel_requested_by' => null,
+            ]);
+        });
     }
 
     /**
@@ -260,11 +272,13 @@ class DonationService
      */
     public function reverse(Donation $donation, int $userId): Donation
     {
-        if ($donation->status === DonationStatus::Cancelled) {
-            throw new RuntimeException('This donation is already cancelled.');
-        }
-
         return DB::transaction(function () use ($donation, $userId) {
+            $donation->lockAndRefresh();
+
+            if ($donation->status === DonationStatus::Cancelled) {
+                throw new RuntimeException('This donation is already cancelled.');
+            }
+
             foreach ($this->donations->journalEntries($donation) as $entry) {
                 $this->journals->postJournalEntry(new CreateJournalEntryData(
                     date: now()->toDateString(),

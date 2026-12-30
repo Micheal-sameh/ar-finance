@@ -76,10 +76,6 @@ class InvoiceService
      */
     public function send(Invoice $invoice): Invoice
     {
-        if (! $invoice->status->isEditable()) {
-            throw new RuntimeException("Invoice {$invoice->invoice_number} has already been sent.");
-        }
-
         $totalTax = $invoice->totalTax();
 
         if ($totalTax > 0 && ! $invoice->tax_payable_account_id) {
@@ -87,6 +83,12 @@ class InvoiceService
         }
 
         return DB::transaction(function () use ($invoice) {
+            $invoice->lockAndRefresh();
+
+            if (! $invoice->status->isEditable()) {
+                throw new RuntimeException("Invoice {$invoice->invoice_number} has already been sent.");
+            }
+
             $rate = (float) $invoice->exchange_rate;
 
             $creditLines = $invoice->lines->map(fn ($line) => new JournalLineData(
@@ -154,21 +156,23 @@ class InvoiceService
         ?float $settlementExchangeRate = null,
         ?int $fxGainLossAccountId = null,
     ): Invoice {
-        if ($invoice->status->value !== 'sent') {
-            throw new RuntimeException("Invoice {$invoice->invoice_number} is not awaiting payment.");
-        }
+        return DB::transaction(function () use ($invoice, $paymentAccountId, $settlementExchangeRate, $fxGainLossAccountId) {
+            $invoice->lockAndRefresh();
 
-        $settlementExchangeRate ??= $invoice->bookedExchangeRate();
+            if ($invoice->status->value !== 'sent') {
+                throw new RuntimeException("Invoice {$invoice->invoice_number} is not awaiting payment.");
+            }
 
-        $bookedBase = round($invoice->total() * $invoice->bookedExchangeRate(), 2);
-        $settledBase = round($invoice->total() * $settlementExchangeRate, 2);
-        $fxDiff = round($settledBase - $bookedBase, 2);
+            $settlementExchangeRate ??= $invoice->bookedExchangeRate();
 
-        if (abs($fxDiff) > 0.005 && ! $fxGainLossAccountId) {
-            throw new RuntimeException("Payment settles at a different exchange rate than invoice {$invoice->invoice_number} was booked at — an FX gain/loss account is required.");
-        }
+            $bookedBase = round($invoice->total() * $invoice->bookedExchangeRate(), 2);
+            $settledBase = round($invoice->total() * $settlementExchangeRate, 2);
+            $fxDiff = round($settledBase - $bookedBase, 2);
 
-        return DB::transaction(function () use ($invoice, $paymentAccountId, $bookedBase, $settledBase, $fxDiff, $fxGainLossAccountId) {
+            if (abs($fxDiff) > 0.005 && ! $fxGainLossAccountId) {
+                throw new RuntimeException("Payment settles at a different exchange rate than invoice {$invoice->invoice_number} was booked at — an FX gain/loss account is required.");
+            }
+
             $lines = [
                 new JournalLineData(accountId: $paymentAccountId, debit: $settledBase, credit: 0),
                 new JournalLineData(accountId: $invoice->receivable_account_id, debit: 0, credit: $bookedBase),
@@ -203,10 +207,14 @@ class InvoiceService
      */
     public function void(Invoice $invoice): Invoice
     {
-        if (! $invoice->status->isEditable()) {
-            throw new RuntimeException("Invoice {$invoice->invoice_number} has already been posted and can't be voided directly — issue a credit note instead.");
-        }
+        return DB::transaction(function () use ($invoice) {
+            $invoice->lockAndRefresh();
 
-        return $this->invoices->updateStatus($invoice, 'void');
+            if (! $invoice->status->isEditable()) {
+                throw new RuntimeException("Invoice {$invoice->invoice_number} has already been posted and can't be voided directly — issue a credit note instead.");
+            }
+
+            return $this->invoices->updateStatus($invoice, 'void');
+        });
     }
 }

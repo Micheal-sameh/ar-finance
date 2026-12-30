@@ -6,6 +6,7 @@ use App\Enums\BillStatus;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Concerns\HasCostCenter;
+use App\Models\Concerns\LocksForUpdate;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,7 @@ class Bill extends Model
     use BelongsToTenant;
     use HasCostCenter;
     use HasFactory;
+    use LocksForUpdate;
 
     protected $fillable = [
         'tenant_id',

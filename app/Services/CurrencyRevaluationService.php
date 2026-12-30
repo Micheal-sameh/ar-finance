@@ -7,6 +7,7 @@ use App\DTOs\JournalLineData;
 use App\Enums\JournalSourceType;
 use App\Models\Invoice;
 use App\Repositories\Contracts\InvoiceRepositoryInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -31,8 +32,7 @@ class CurrencyRevaluationService
         private readonly InvoiceRepositoryInterface $invoices,
         private readonly ExchangeRateService $exchangeRates,
         private readonly JournalService $journals,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{
@@ -87,10 +87,24 @@ class CurrencyRevaluationService
                 continue;
             }
 
-            DB::transaction(function () use ($invoice, $row, $fxGainLossAccountId, $asOfDate) {
-                $this->postRevaluation($invoice, $row, $fxGainLossAccountId, $asOfDate);
-                $this->invoices->updateRevaluedRate($invoice, $row['new_rate']);
+            // Worked out again under a lock: another run may have just posted it.
+            $row = DB::transaction(function () use ($invoice, $base, $fxGainLossAccountId, $asOfDate) {
+                $invoice->lockAndRefresh();
+                $row = in_array($invoice->status->value, ['sent', 'overdue'], true) ? $this->computeRow($invoice, $base, $asOfDate) : null;
+
+                if ($row !== null) {
+                    $this->postRevaluation($invoice, $row, $fxGainLossAccountId, $asOfDate);
+                    $this->invoices->updateRevaluedRate($invoice, $row['new_rate']);
+                }
+
+                return $row;
             });
+
+            if ($row === null) {
+                $skipped++;
+
+                continue;
+            }
 
             $posted++;
             $total += $row['unrealized_gain_loss'];
@@ -100,9 +114,9 @@ class CurrencyRevaluationService
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, Invoice>
+     * @return Collection<int, Invoice>
      */
-    private function candidates(string $base): \Illuminate\Support\Collection
+    private function candidates(string $base): Collection
     {
         return $this->invoices->outstanding()
             ->filter(fn (Invoice $invoice) => strtoupper($invoice->currency) !== $base);

@@ -87,17 +87,20 @@ class BookingService
 
         $occurrences = $this->occurrences($data);
 
-        if ($item->is_exclusive) {
-            foreach ($occurrences as [$startsAt, $endsAt]) {
-                if ($this->bookings->hasConflict($item->id, $startsAt, $endsAt)) {
-                    throw BookingConflictException::slotTaken(count($occurrences) > 1 ? "{$item->name} on {$startsAt}" : $item->name);
-                }
-            }
-        }
-
         $groupId = count($occurrences) > 1 ? (string) Str::uuid() : null;
 
         return DB::transaction(function () use ($data, $item, $type, $userId, $occurrences, $groupId) {
+            if ($item->is_exclusive) {
+                // Bookings of one item queue on its row, so two requests cannot both find the slot free.
+                $item->lockAndRefresh();
+
+                foreach ($occurrences as [$startsAt, $endsAt]) {
+                    if ($this->bookings->hasConflict($item->id, $startsAt, $endsAt)) {
+                        throw BookingConflictException::slotTaken(count($occurrences) > 1 ? "{$item->name} on {$startsAt}" : $item->name);
+                    }
+                }
+            }
+
             $first = null;
 
             foreach ($occurrences as [$startsAt, $endsAt]) {
@@ -235,11 +238,13 @@ class BookingService
      */
     public function cancel(Booking $booking): Booking
     {
-        if ($booking->status === BookingStatus::Cancelled) {
-            throw new RuntimeException('This booking is already cancelled.');
-        }
-
         return DB::transaction(function () use ($booking) {
+            $booking->lockAndRefresh();
+
+            if ($booking->status === BookingStatus::Cancelled) {
+                throw new RuntimeException('This booking is already cancelled.');
+            }
+
             $this->reverseJournalEntries($booking);
 
             return $this->bookings->update($booking, ['status' => BookingStatus::Cancelled]);

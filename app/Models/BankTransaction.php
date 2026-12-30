@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToTenant;
+use App\Models\Concerns\LocksForUpdate;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,7 @@ class BankTransaction extends Model
 {
     use BelongsToTenant;
     use HasFactory;
+    use LocksForUpdate;
 
     protected $fillable = [
         'tenant_id',

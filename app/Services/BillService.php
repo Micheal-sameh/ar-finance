@@ -156,10 +156,6 @@ class BillService
      */
     public function approve(Bill $bill): Bill
     {
-        if (! $bill->status->isEditable()) {
-            throw new RuntimeException("Bill {$bill->bill_number} has already been approved.");
-        }
-
         $totalTax = $bill->totalTax();
 
         if ($totalTax > 0 && ! $bill->tax_receivable_account_id) {
@@ -167,6 +163,12 @@ class BillService
         }
 
         return DB::transaction(function () use ($bill) {
+            $bill->lockAndRefresh();
+
+            if (! $bill->status->isEditable()) {
+                throw new RuntimeException("Bill {$bill->bill_number} has already been approved.");
+            }
+
             $debitLines = $bill->lines->map(fn ($line) => new JournalLineData(
                 accountId: $line->account_id,
                 debit: $line->subtotal(),

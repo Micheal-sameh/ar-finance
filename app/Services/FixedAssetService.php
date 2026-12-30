@@ -87,17 +87,19 @@ class FixedAssetService
         $periodStart = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
         $periodEnd = $periodStart->copy()->endOfMonth();
 
-        if ($this->journals->existsForSourceInDateRange(JournalSourceType::Depreciation, $fixedAsset->id, $periodStart, $periodEnd)) {
-            throw DepreciationAlreadyPostedException::forMonth($fixedAsset->name, $month);
-        }
+        return DB::transaction(function () use ($fixedAsset, $periodStart, $periodEnd, $month, $createdBy) {
+            $fixedAsset->lockAndRefresh();
 
-        if ($fixedAsset->isFullyDepreciated()) {
-            throw new RuntimeException("\"{$fixedAsset->name}\" is already fully depreciated.");
-        }
+            if ($this->journals->existsForSourceInDateRange(JournalSourceType::Depreciation, $fixedAsset->id, $periodStart, $periodEnd)) {
+                throw DepreciationAlreadyPostedException::forMonth($fixedAsset->name, $month);
+            }
 
-        $amount = min($fixedAsset->monthlyDepreciation(), $fixedAsset->remainingDepreciable());
+            if ($fixedAsset->isFullyDepreciated()) {
+                throw new RuntimeException("\"{$fixedAsset->name}\" is already fully depreciated.");
+            }
 
-        return DB::transaction(function () use ($fixedAsset, $periodEnd, $month, $amount, $createdBy) {
+            $amount = min($fixedAsset->monthlyDepreciation(), $fixedAsset->remainingDepreciable());
+
             $entry = $this->journals->postJournalEntry(new CreateJournalEntryData(
                 date: $periodEnd->toDateString(),
                 description: "Depreciation for \"{$fixedAsset->name}\" — {$month}",

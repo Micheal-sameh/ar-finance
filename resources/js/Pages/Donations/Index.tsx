@@ -457,7 +457,7 @@ export default function DonationsIndex({ donations, filters, options, canCreate,
                             step="0.0001"
                             min="0"
                             label={`Exchange rate to ${options.baseCurrency} (optional)`}
-                            help={`How many ${options.baseCurrency} one ${form.data.currency} is worth. Leave it blank to use today’s rate when one is available.`}
+                            help={`How many ${options.baseCurrency} one ${form.data.currency} is worth. Used only when no rate is on file for the donation date; otherwise the rate on file applies.`}
                             value={form.data.exchange_rate}
                             onChange={(e) => form.setData('exchange_rate', e.target.value)}
                             error={form.errors.exchange_rate}

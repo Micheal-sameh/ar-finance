@@ -4,6 +4,7 @@ namespace App\Modules\Booking\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToTenant;
+use App\Models\Concerns\LocksForUpdate;
 use App\Models\User;
 use App\Modules\Booking\Enums\BookingDiscountType;
 use App\Modules\Booking\Enums\BookingPaymentMethod;
@@ -19,6 +20,7 @@ class Booking extends Model
     use Auditable;
     use BelongsToTenant;
     use HasFactory;
+    use LocksForUpdate;
 
     protected $fillable = [
         'tenant_id',

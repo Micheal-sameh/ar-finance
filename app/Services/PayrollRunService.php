@@ -68,10 +68,6 @@ class PayrollRunService
      */
     public function approve(PayrollRun $payrollRun): PayrollRun
     {
-        if (! $payrollRun->status->isEditable()) {
-            throw new RuntimeException('This payroll run has already been approved.');
-        }
-
         $totalGross = $payrollRun->totalGross();
         $totalNet = $payrollRun->totalNet();
         $totalDeductions = $payrollRun->totalDeductions();
@@ -81,6 +77,12 @@ class PayrollRunService
         }
 
         return DB::transaction(function () use ($payrollRun, $totalGross, $totalNet, $totalDeductions) {
+            $payrollRun->lockAndRefresh();
+
+            if (! $payrollRun->status->isEditable()) {
+                throw new RuntimeException('This payroll run has already been approved.');
+            }
+
             $lines = [
                 new JournalLineData(accountId: $payrollRun->expense_account_id, debit: $totalGross, credit: 0),
                 new JournalLineData(accountId: $payrollRun->payable_account_id, debit: 0, credit: $totalNet),
@@ -106,11 +108,13 @@ class PayrollRunService
 
     public function markPaid(PayrollRun $payrollRun, int $paymentAccountId): PayrollRun
     {
-        if ($payrollRun->status->value !== 'approved') {
-            throw new RuntimeException('This payroll run is not awaiting payment.');
-        }
-
         return DB::transaction(function () use ($payrollRun, $paymentAccountId) {
+            $payrollRun->lockAndRefresh();
+
+            if ($payrollRun->status->value !== 'approved') {
+                throw new RuntimeException('This payroll run is not awaiting payment.');
+            }
+
             $this->journals->postJournalEntry(new CreateJournalEntryData(
                 date: now()->toDateString(),
                 description: "Payroll payment for {$payrollRun->period_start->toDateString()} to {$payrollRun->period_end->toDateString()}",

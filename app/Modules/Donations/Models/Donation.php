@@ -4,6 +4,7 @@ namespace App\Modules\Donations\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToTenant;
+use App\Models\Concerns\LocksForUpdate;
 use App\Models\CostCenter;
 use App\Models\User;
 use App\Modules\Donations\Enums\DonationPaymentMethod;
@@ -15,6 +16,7 @@ class Donation extends Model
 {
     use Auditable;
     use BelongsToTenant;
+    use LocksForUpdate;
 
     protected $fillable = [
         'tenant_id',

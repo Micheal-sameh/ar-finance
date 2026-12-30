@@ -121,13 +121,15 @@ class BankReconciliationService
      */
     public function createAndMatch(BankTransaction $bankTransaction, int $offsetAccountId, string $description): BankTransaction
     {
-        if ($bankTransaction->isMatched()) {
-            throw BankTransactionMatchException::alreadyMatched();
-        }
-
         $this->assertPeriodOpen($bankTransaction);
 
         return DB::transaction(function () use ($bankTransaction, $offsetAccountId, $description) {
+            $bankTransaction->lockAndRefresh();
+
+            if ($bankTransaction->isMatched()) {
+                throw BankTransactionMatchException::alreadyMatched();
+            }
+
             $amount = abs((float) $bankTransaction->amount);
             $bankAccountId = $bankTransaction->bankAccount->account_id;
             $isDeposit = (float) $bankTransaction->amount >= 0;

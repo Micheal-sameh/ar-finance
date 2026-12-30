@@ -55,11 +55,13 @@ class ExpenseService
 
     public function approve(Expense $expense): Expense
     {
-        if ($expense->status->value !== 'pending') {
-            throw new RuntimeException("Expense \"{$expense->description}\" has already been approved.");
-        }
-
         return DB::transaction(function () use ($expense) {
+            $expense->lockAndRefresh();
+
+            if ($expense->status->value !== 'pending') {
+                throw new RuntimeException("Expense \"{$expense->description}\" has already been approved.");
+            }
+
             $this->journals->postJournalEntry(new CreateJournalEntryData(
                 date: $expense->date->toDateString(),
                 description: $expense->description,
@@ -79,11 +81,13 @@ class ExpenseService
 
     public function markPaid(Expense $expense, int $paymentAccountId): Expense
     {
-        if ($expense->status->value !== 'approved') {
-            throw new RuntimeException("Expense \"{$expense->description}\" is not awaiting payment.");
-        }
-
         return DB::transaction(function () use ($expense, $paymentAccountId) {
+            $expense->lockAndRefresh();
+
+            if ($expense->status->value !== 'approved') {
+                throw new RuntimeException("Expense \"{$expense->description}\" is not awaiting payment.");
+            }
+
             $this->journals->postJournalEntry(new CreateJournalEntryData(
                 date: now()->toDateString(),
                 description: "Payment for \"{$expense->description}\"",
