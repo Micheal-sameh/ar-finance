@@ -12,13 +12,16 @@ use App\Models\JournalEntry;
 use App\Models\JournalImport;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Repositories\Eloquent\EloquentJournalImportRepository;
 use App\Services\JournalImportService;
 use App\Services\JournalService;
 use App\Support\TenantContext;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use ReflectionMethod;
 use Tests\TestCase;
 
 class JournalImportTest extends TestCase
@@ -129,6 +132,27 @@ CSV;
         $this->assertEqualsWithDelta(20500, (float) $revenue->sum('credit'), 0.001);
         $this->assertEqualsWithDelta(0, (float) $revenue->sum('debit'), 0.001);
         $this->assertEqualsWithDelta(20500, (float) $lines->sum('debit'), 0.001);
+    }
+
+    public function test_progress_can_be_recorded_for_every_entry_on_a_server_database(): void
+    {
+        // The other tests run on SQLite, which skips the second connection.
+        // Opening a MySQL connection is lazy, so no server is needed here.
+        $original = config('database.default');
+        config(['database.default' => 'mysql']);
+
+        try {
+            $progressConnection = new ReflectionMethod(EloquentJournalImportRepository::class, 'progressConnection');
+            $repository = new EloquentJournalImportRepository;
+
+            $progressConnection->invoke($repository);
+            $second = $progressConnection->invoke($repository);
+
+            $this->assertNotSame(DB::connection(), $second);
+        } finally {
+            config(['database.default' => $original]);
+            DB::purge('journal_import_progress');
+        }
     }
 
     public function test_one_bad_entry_means_nothing_posts_and_every_problem_is_reported(): void

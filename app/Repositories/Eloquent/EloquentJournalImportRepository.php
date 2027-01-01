@@ -71,6 +71,8 @@ class EloquentJournalImportRepository implements JournalImportRepositoryInterfac
             return $default;
         }
 
-        return DB::connectUsing('journal_import_progress', $config);
+        // force: a queue worker keeps connections between calls and jobs, so
+        // replace the previous one instead of failing on the taken name.
+        return DB::connectUsing('journal_import_progress', $config, force: true);
     }
 }
