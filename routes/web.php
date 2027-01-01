@@ -164,6 +164,7 @@ Route::middleware(['auth', 'active', 'tenant', 'throttle:240,1'])->group(functio
     Route::get('accounts/export', [AccountController::class, 'export'])->name('accounts.export');
     Route::resource('accounts', AccountController::class)->except(['create', 'edit', 'index']);
 
+    Route::get('journals/exchange-rate', [JournalEntryController::class, 'exchangeRate'])->name('journals.exchange-rate');
     Route::get('journals/export', [JournalEntryController::class, 'export'])->name('journals.export');
     Route::post('journals/import', [JournalImportController::class, 'store'])->name('journals.import');
     Route::get('journals/import/{journalImport}', [JournalImportController::class, 'show'])->whereNumber('journalImport')->name('journals.import.show');

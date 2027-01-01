@@ -10,10 +10,12 @@ export interface JournalLineInput {
     credit: string;
     cost_center_id: number | null;
     description: string;
+    /** null until the user types one; the Central Bank rate is used until then. */
+    exchange_rate: string | null;
 }
 
 export function emptyJournalLine(): JournalLineInput {
-    return { account_id: null, debit: '', credit: '', cost_center_id: null, description: '' };
+    return { account_id: null, debit: '', credit: '', cost_center_id: null, description: '', exchange_rate: null };
 }
 
 const CENTER_TYPE_BY_ACCOUNT_TYPE: Partial<Record<AccountType, CostCenterType>> = { revenue: 'profit', expense: 'cost' };
@@ -22,10 +24,18 @@ function hasAmount(line: JournalLineInput): boolean {
     return (parseFloat(line.debit) || 0) > 0 || (parseFloat(line.credit) || 0) > 0;
 }
 
+/** The same per-line rounding the server applies. */
+export function toBase(amount: number, rate: string): number {
+    return Math.round((amount * (parseFloat(rate) || 0) + Number.EPSILON) * 100) / 100;
+}
+
 export interface JournalLineEditorProps {
     lines: JournalLineInput[];
     onChange: (lines: JournalLineInput[]) => void;
     errors?: Record<string, string>;
+    /** Per line: its account currency when that differs from the base currency, and the rate in use. */
+    conversions?: ({ currency: string; rate: string } | null)[];
+    baseCurrency?: string;
 }
 
 /**
@@ -34,7 +44,7 @@ export interface JournalLineEditorProps {
  * Debit and credit are mutually exclusive per row — typing in one clears
  * the other, matching how a real ledger line works.
  */
-export function JournalLineEditor({ lines, onChange, errors = {} }: JournalLineEditorProps) {
+export function JournalLineEditor({ lines, onChange, errors = {}, conversions = [], baseCurrency = 'EGP' }: JournalLineEditorProps) {
     const { accounts } = useAccounts();
     const requiredCenterType = (accountId: number | null): CostCenterType | null =>
         CENTER_TYPE_BY_ACCOUNT_TYPE[accounts.find((a) => a.id === accountId)?.type as AccountType] ?? null;
@@ -62,12 +72,17 @@ export function JournalLineEditor({ lines, onChange, errors = {} }: JournalLineE
                 <span />
             </div>
 
-            {lines.map((line, index) => (
-                <div key={index} className='journal-row cc'>
+            {lines.map((line, index) => {
+                const conversion = conversions[index];
+                const typed = (parseFloat(line.debit) || 0) + (parseFloat(line.credit) || 0);
+
+                return (
+                <div key={index}>
+                <div className='journal-row cc'>
                     <div>
                         <AccountPicker
                             value={line.account_id}
-                            onChange={(accountId) => updateLine(index, { account_id: accountId, cost_center_id: null })}
+                            onChange={(accountId) => updateLine(index, { account_id: accountId, cost_center_id: null, exchange_rate: null })}
                             error={errors[`lines.${index}.account_id`]}
                             floating
                         />
@@ -136,7 +151,33 @@ export function JournalLineEditor({ lines, onChange, errors = {} }: JournalLineE
                         <Icon name='close' size={15} />
                     </button>
                 </div>
-            ))}
+                {conversion && (
+                    <div className='d-flex flex-wrap align-items-center gap-2 px-3 pb-2' style={{ fontSize: '12px', color: 'var(--af-label)' }}>
+                        <span>Amounts on this line are in {conversion.currency}.</span>
+                        <label className='d-flex align-items-center gap-1 mb-0'>
+                            Rate: 1 {conversion.currency} =
+                            <input
+                                type='number'
+                                step='any'
+                                min='0'
+                                value={conversion.rate}
+                                onChange={(e) => updateLine(index, { exchange_rate: e.target.value })}
+                                placeholder='Rate'
+                                style={{ width: '110px' }}
+                            />
+                            {baseCurrency}
+                        </label>
+                        {typed > 0 && parseFloat(conversion.rate) > 0 && (
+                            <strong>
+                                = {toBase(typed, conversion.rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {baseCurrency}
+                            </strong>
+                        )}
+                        {errors[`lines.${index}.exchange_rate`] && <span className='field-error'>{errors[`lines.${index}.exchange_rate`]}</span>}
+                    </div>
+                )}
+                </div>
+                );
+            })}
 
             <button type='button' className='add-line' onClick={addLine}>
                 <Icon name='plus' size={16} />

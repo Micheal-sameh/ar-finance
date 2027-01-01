@@ -1,6 +1,7 @@
 import { Head, Link, router, usePoll } from '@inertiajs/react';
 import { Check, Save } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { ForeignAmount } from '@/Components/finance/ForeignAmount';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
@@ -16,6 +17,9 @@ interface PreviewLine {
     description: string | null;
     debit: number;
     credit: number;
+    currency?: string | null;
+    exchange_rate?: number | null;
+    foreign_amount?: number | null;
 }
 
 interface PreviewEntry {
@@ -194,7 +198,14 @@ function PreviewEntryRows({ entry }: { entry: PreviewEntry }) {
             {entry.lines.map((line, index) => (
                 <Table.Row key={index}>
                     <Table.Cell className="ps-3" />
-                    <Table.Cell>{line.account}</Table.Cell>
+                    <Table.Cell>
+                        {line.account}
+                        {line.currency && (
+                            <div>
+                                <ForeignAmount amount={line.foreign_amount!} currency={line.currency} rate={line.exchange_rate!} />
+                            </div>
+                        )}
+                    </Table.Cell>
                     <Table.Cell>{line.cost_center ?? '—'}</Table.Cell>
                     <Table.Cell className="text-end">{line.debit > 0 && <MoneyDisplay amount={line.debit} />}</Table.Cell>
                     <Table.Cell className="text-end pe-3">{line.credit > 0 && <MoneyDisplay amount={line.credit} />}</Table.Cell>

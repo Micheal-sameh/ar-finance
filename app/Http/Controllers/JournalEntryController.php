@@ -7,9 +7,11 @@ use App\Http\Controllers\Concerns\ExportsExcel;
 use App\Http\Requests\Journals\StoreJournalEntryRequest;
 use App\Models\JournalEntry;
 use App\Models\User;
+use App\Services\ExchangeRateService;
 use App\Services\JournalImportService;
 use App\Services\JournalService;
 use App\Support\TenantContext;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -69,7 +71,25 @@ class JournalEntryController extends Controller
     {
         $this->authorize('create', JournalEntry::class);
 
-        return Inertia::render('Accounting/Journals/Create');
+        return Inertia::render('Accounting/Journals/Create', [
+            'baseCurrency' => app(TenantContext::class)->tenant()?->base_currency ?? 'EGP',
+        ]);
+    }
+
+    /**
+     * The Central Bank rate the new-entry form pre-fills for a foreign line.
+     * Null when none is available, so the user types it.
+     */
+    public function exchangeRate(Request $request, ExchangeRateService $rates): JsonResponse
+    {
+        $this->authorize('create', JournalEntry::class);
+
+        $data = $request->validate([
+            'currency' => ['required', 'string', 'size:3'],
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        return response()->json(['rate' => $rates->rateFor($data['currency'], $data['date'])]);
     }
 
     public function show(JournalEntry $journal): Response

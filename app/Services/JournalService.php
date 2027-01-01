@@ -13,6 +13,7 @@ use App\Exceptions\UnbalancedJournalEntryException;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\JournalEntry;
+use App\Models\Tenant;
 use App\Repositories\Contracts\AccountRepositoryInterface;
 use App\Repositories\Contracts\CostCenterRepositoryInterface;
 use App\Repositories\Contracts\JournalRepositoryInterface;
@@ -66,9 +67,10 @@ class JournalService
 
         $errors = [];
         $entries = [];
+        $baseCurrency = Tenant::query()->find($tenantId)?->base_currency ?? 'EGP';
 
         foreach ($groups as $key => $lines) {
-            $entryErrors = $this->validateImportedEntry((string) $key, $lines, $accountsByCode, $parentIds, $centersByName);
+            $entryErrors = $this->validateImportedEntry((string) $key, $lines, $accountsByCode, $parentIds, $centersByName, $baseCurrency);
 
             if ($entryErrors !== []) {
                 array_push($errors, ...$entryErrors);
@@ -76,7 +78,7 @@ class JournalService
                 continue;
             }
 
-            $entry = $this->importedEntryData($lines, $accountsByCode, $centersByName, $createdBy);
+            $entry = $this->importedEntryData($lines, $accountsByCode, $centersByName, $createdBy, $baseCurrency);
 
             [$totalDebit, $totalCredit] = $this->totals($entry);
 
@@ -132,7 +134,7 @@ class JournalService
      * @param  Collection<string, CostCenter>  $centersByName
      * @return string[]
      */
-    private function validateImportedEntry(string $key, array $lines, Collection $accountsByCode, array $parentIds, Collection $centersByName): array
+    private function validateImportedEntry(string $key, array $lines, Collection $accountsByCode, array $parentIds, Collection $centersByName, string $baseCurrency): array
     {
         $errors = [];
         $first = $lines[0];
@@ -160,6 +162,10 @@ class JournalService
                 $errors[] = "Row {$line['row']}: account {$account->code} is inactive.";
             } elseif (in_array($account->id, $parentIds, true)) {
                 $errors[] = "Row {$line['row']}: account {$account->code} is a parent account and cannot be posted to.";
+            }
+
+            if ($account->currency !== $baseCurrency && ($line['exchange_rate'] ?? 0) <= 0) {
+                $errors[] = "Row {$line['row']}: account {$account->code} is in {$account->currency}, so the exchange_rate column is required.";
             }
 
             if ($line['cost_center'] === null) {
@@ -197,7 +203,7 @@ class JournalService
      * @param  Collection<string, Account>  $accountsByCode
      * @param  Collection<string, CostCenter>  $centersByName
      */
-    private function importedEntryData(array $lines, Collection $accountsByCode, Collection $centersByName, int $createdBy): CreateJournalEntryData
+    private function importedEntryData(array $lines, Collection $accountsByCode, Collection $centersByName, int $createdBy, string $baseCurrency): CreateJournalEntryData
     {
         $first = $lines[0];
 
@@ -208,13 +214,14 @@ class JournalService
             sourceType: JournalSourceType::Manual,
             sourceId: null,
             createdBy: $createdBy,
-            lines: array_map(fn (array $line) => new JournalLineData(
-                accountId: $accountsByCode->get(mb_strtolower($line['account_code']))->id,
-                debit: $line['debit'],
-                credit: $line['credit'],
-                costCenterId: $centersByName->get(mb_strtolower($line['cost_center']))->id,
-                description: $line['line_description'],
-            ), $lines),
+            lines: array_map(function (array $line) use ($accountsByCode, $centersByName, $baseCurrency) {
+                $account = $accountsByCode->get(mb_strtolower($line['account_code']));
+                $costCenterId = $centersByName->get(mb_strtolower($line['cost_center']))->id;
+
+                return $account->currency === $baseCurrency
+                    ? new JournalLineData($account->id, $line['debit'], $line['credit'], $costCenterId, $line['line_description'])
+                    : JournalLineData::foreign($account->id, $line['debit'], $line['credit'], $account->currency, $line['exchange_rate'], $costCenterId, $line['line_description']);
+            }, $lines),
         );
     }
 
@@ -246,6 +253,9 @@ class JournalService
                     'account_id' => $line->accountId,
                     'debit' => $line->debit,
                     'credit' => $line->credit,
+                    'currency' => $line->currency,
+                    'exchange_rate' => $line->exchangeRate,
+                    'foreign_amount' => $line->foreignAmount,
                     'cost_center_id' => $line->costCenterId,
                     'description' => $line->description,
                 ], $data->lines),

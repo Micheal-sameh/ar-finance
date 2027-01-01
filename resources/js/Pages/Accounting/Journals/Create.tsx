@@ -1,12 +1,14 @@
 import { Head, useForm } from '@inertiajs/react';
 import { FormEvent, useRef } from 'react';
-import { emptyJournalLine, JournalLineEditor, type JournalLineInput } from '@/Components/finance/JournalLineEditor';
+import { emptyJournalLine, JournalLineEditor, toBase, type JournalLineInput } from '@/Components/finance/JournalLineEditor';
+import { useAccounts } from '@/hooks/useAccounts';
+import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { Icon } from '@/Components/layout/Icon';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Input } from '@/Components/ui/Input';
 
-function formatMoney(value: number): string {
-    return `EGP ${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+function formatMoney(value: number, currency: string): string {
+    return `${currency} ${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 /** "lines.2.cost_center_id" → "Line 3", so a message says which line it is about. */
@@ -18,7 +20,7 @@ function errorSummary(errors: Record<string, string>): string[] {
     });
 }
 
-export default function JournalsCreate() {
+export default function JournalsCreate({ baseCurrency }: { baseCurrency: string }) {
     const summaryRef = useRef<HTMLDivElement>(null);
     const form = useForm<{
         date: string;
@@ -34,8 +36,29 @@ export default function JournalsCreate() {
         lines: [emptyJournalLine(), emptyJournalLine()],
     });
 
-    const totalDebit = form.data.lines.reduce((sum, line) => sum + (parseFloat(line.debit) || 0), 0);
-    const totalCredit = form.data.lines.reduce((sum, line) => sum + (parseFloat(line.credit) || 0), 0);
+    const { accounts } = useAccounts();
+    const lineCurrencies = form.data.lines.map((line) => {
+        const currency = accounts.find((account) => account.id === line.account_id)?.currency;
+
+        return currency && currency !== baseCurrency ? currency : null;
+    });
+    const rates = useExchangeRates(lineCurrencies.filter((currency) => currency !== null), form.data.date);
+    const conversions = form.data.lines.map((line, index) => {
+        const currency = lineCurrencies[index];
+
+        return currency ? { currency, rate: line.exchange_rate ?? rates[currency]?.toString() ?? '' } : null;
+    });
+
+    // Totals are in the base currency, which is what has to balance.
+    const total = (side: 'debit' | 'credit') =>
+        form.data.lines.reduce((sum, line, index) => {
+            const amount = parseFloat(line[side]) || 0;
+            const conversion = conversions[index];
+
+            return sum + (conversion ? toBase(amount, conversion.rate) : amount);
+        }, 0);
+    const totalDebit = total('debit');
+    const totalCredit = total('credit');
     const difference = Math.abs(totalDebit - totalCredit);
     const isBalanced = difference < 0.005 && totalDebit > 0;
     const isOutOfBalance = difference >= 0.005;
@@ -44,8 +67,9 @@ export default function JournalsCreate() {
         e.preventDefault();
         form.transform((data) => ({
             ...data,
-            lines: data.lines.map((line) => ({
+            lines: data.lines.map((line, index) => ({
                 ...line,
+                exchange_rate: conversions[index]?.rate || null,
                 debit: line.debit || '0',
                 credit: line.credit || '0',
             })),
@@ -126,13 +150,15 @@ export default function JournalsCreate() {
                             <JournalLineEditor
                                 lines={form.data.lines}
                                 onChange={(lines) => form.setData('lines', lines)}
+                                conversions={conversions}
+                                baseCurrency={baseCurrency}
                                 errors={form.errors as Record<string, string>}
                             />
                             {form.errors.lines && <div className="field-error" style={{ padding: '0 15px 10px' }}>{form.errors.lines}</div>}
                             <div className="journal-total">
                                 <span>Totals</span>
-                                <b>{formatMoney(totalDebit)}</b>
-                                <b>{formatMoney(totalCredit)}</b>
+                                <b>{formatMoney(totalDebit, baseCurrency)}</b>
+                                <b>{formatMoney(totalCredit, baseCurrency)}</b>
                             </div>
                         </article>
                     </div>
@@ -146,15 +172,15 @@ export default function JournalsCreate() {
                             <p>{isOutOfBalance ? 'Total debits must equal total credits' : 'Total debits equal total credits'}</p>
                             <div>
                                 <span>Debit</span>
-                                <b>{formatMoney(totalDebit)}</b>
+                                <b>{formatMoney(totalDebit, baseCurrency)}</b>
                             </div>
                             <div>
                                 <span>Credit</span>
-                                <b>{formatMoney(totalCredit)}</b>
+                                <b>{formatMoney(totalCredit, baseCurrency)}</b>
                             </div>
                             <div className="difference">
                                 <span>Difference</span>
-                                <b>{formatMoney(difference)}</b>
+                                <b>{formatMoney(difference, baseCurrency)}</b>
                             </div>
                         </div>
                         <button type="submit" className="button primary full" disabled={!isBalanced || form.processing}>

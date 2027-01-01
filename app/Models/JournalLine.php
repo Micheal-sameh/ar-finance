@@ -20,6 +20,9 @@ class JournalLine extends Model
         'account_id',
         'debit',
         'credit',
+        'currency',
+        'exchange_rate',
+        'foreign_amount',
         'cost_center_id',
         'description',
     ];
@@ -27,6 +30,8 @@ class JournalLine extends Model
     protected $casts = [
         'debit' => 'decimal:2',
         'credit' => 'decimal:2',
+        'exchange_rate' => 'decimal:8',
+        'foreign_amount' => 'decimal:2',
     ];
 
     public function journalEntry(): BelongsTo

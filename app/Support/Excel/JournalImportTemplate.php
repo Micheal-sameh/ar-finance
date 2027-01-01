@@ -31,8 +31,8 @@ class JournalImportTemplate
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Journals');
 
-        $sheet->fromArray(['entry', 'date', 'description', 'reference', 'account_code', 'debit', 'credit', 'cost_center', 'line_description'], null, 'A1');
-        $sheet->getStyle('A1:I1')->getFont()->setBold(true);
+        $sheet->fromArray(['entry', 'date', 'description', 'reference', 'account_code', 'debit', 'credit', 'cost_center', 'line_description', 'exchange_rate'], null, 'A1');
+        $sheet->getStyle('A1:J1')->getFont()->setBold(true);
 
         $sheet->fromArray([
             ['EX-1', '2026-01-31', 'Example entry (replace or delete)', 'REF-001', '1000', 100, '', 'General', 'Example debit line'],
@@ -44,7 +44,7 @@ class JournalImportTemplate
         $sheet->getStyle('E2:E1000')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
         $sheet->getStyle('B2:B1000')->getNumberFormat()->setFormatCode('yyyy-mm-dd');
 
-        foreach (range('A', 'I') as $column) {
+        foreach (range('A', 'J') as $column) {
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
 
@@ -61,6 +61,7 @@ class JournalImportTemplate
             ['credit', 'Yes*', 'A number. Each entry must balance: total debits = total credits.'],
             ['cost_center', 'Yes', 'Name of an active center. Revenue accounts need a profit center, expense accounts a cost center.'],
             ['line_description', 'No', 'A note for this line.'],
+            ['exchange_rate', 'Foreign accounts', 'Only for an account held in another currency (for example USD): debit/credit are in that currency, and this is how much one unit is worth in your base currency. The entry must balance after conversion.'],
             ['', '', ''],
             ['Delete the grey example rows on the Journals sheet before importing. If any entry is invalid, nothing is posted.', '', ''],
         ], null, 'A1');

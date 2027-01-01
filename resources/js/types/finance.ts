@@ -87,6 +87,7 @@ export interface AccountOption {
     type: AccountType;
     normal_balance: NormalBalance;
     parent_id: number | null;
+    currency: string;
 }
 
 export interface JournalLine {
@@ -96,6 +97,10 @@ export interface JournalLine {
     account?: Account;
     debit: string;
     credit: string;
+    /** Set only for a line on a foreign-currency account; debit and credit are then the converted values. */
+    currency: string | null;
+    exchange_rate: string | null;
+    foreign_amount: string | null;
     cost_center_id: number | null;
     description: string | null;
 }

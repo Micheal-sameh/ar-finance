@@ -177,6 +177,9 @@ class JournalImportService
                     'description' => $line->description,
                     'debit' => $line->debit,
                     'credit' => $line->credit,
+                    'currency' => $line->currency,
+                    'exchange_rate' => $line->exchangeRate,
+                    'foreign_amount' => $line->foreignAmount,
                 ];
             }, $entry->lines),
         ], $entries);

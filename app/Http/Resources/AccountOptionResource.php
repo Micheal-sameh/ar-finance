@@ -2,11 +2,12 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Account;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Account
+ * @mixin Account
  */
 class AccountOptionResource extends JsonResource
 {
@@ -19,6 +20,7 @@ class AccountOptionResource extends JsonResource
             'type' => $this->type->value,
             'normal_balance' => $this->normal_balance->value,
             'parent_id' => $this->parent_id,
+            'currency' => $this->currency,
         ];
     }
 }

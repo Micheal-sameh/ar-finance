@@ -33,6 +33,7 @@ class StoreJournalEntryRequest extends FormRequest
             'lines.*.account_id' => ['required', new ExistsInTenant('accounts')],
             'lines.*.debit' => ['required', 'numeric', 'min:0'],
             'lines.*.credit' => ['required', 'numeric', 'min:0'],
+            'lines.*.exchange_rate' => ['nullable', 'numeric', 'gt:0'],
             'lines.*.cost_center_id' => ['nullable', new ExistsInTenant('cost_centers')],
             'lines.*.description' => ['nullable', 'string', 'max:255'],
         ];
@@ -65,7 +66,13 @@ class StoreJournalEntryRequest extends FormRequest
                 ->whereIn('id', collect($lines)->pluck('cost_center_id')->filter())
                 ->pluck('type', 'id');
 
+            $currencies = $this->accountCurrencies($lines);
+
             foreach ($lines as $index => $line) {
+                if (($currencies[$line['account_id']] ?? $this->baseCurrency()) !== $this->baseCurrency() && empty($line['exchange_rate'])) {
+                    $validator->errors()->add("lines.{$index}.exchange_rate", "Enter the exchange rate for this {$currencies[$line['account_id']]} account.");
+                }
+
                 $requiredCenterType = $this->requiredCenterType($accountTypes[$line['account_id']] ?? null);
 
                 if ($requiredCenterType !== null && ($centerTypes[$line['cost_center_id']] ?? null) !== $requiredCenterType) {
@@ -85,8 +92,57 @@ class StoreJournalEntryRequest extends FormRequest
         $data = $this->validated();
         $data['source_type'] = JournalSourceType::Manual->value;
         $data['created_by'] = $this->user()->id;
+        $data['lines'] = $this->inBaseCurrency($data['lines']);
 
         return CreateJournalEntryData::fromArray($data);
+    }
+
+    /**
+     * Amounts on a foreign-currency account are typed in that currency.
+     * The currency always comes from the account, never from the request.
+     *
+     * @param  array<int, array<string, mixed>>  $lines
+     * @return array<int, array<string, mixed>>
+     */
+    private function inBaseCurrency(array $lines): array
+    {
+        $currencies = $this->accountCurrencies($lines);
+
+        return array_map(function (array $line) use ($currencies) {
+            $currency = $currencies[$line['account_id']] ?? $this->baseCurrency();
+
+            if ($currency === $this->baseCurrency()) {
+                unset($line['exchange_rate']);
+
+                return $line;
+            }
+
+            $rate = (float) $line['exchange_rate'];
+
+            return [
+                ...$line,
+                'debit' => round((float) $line['debit'] * $rate, 2),
+                'credit' => round((float) $line['credit'] * $rate, 2),
+                'currency' => $currency,
+                'foreign_amount' => round((float) $line['debit'] + (float) $line['credit'], 2),
+            ];
+        }, $lines);
+    }
+
+    private function baseCurrency(): string
+    {
+        return app(TenantContext::class)->tenant()?->base_currency ?? 'EGP';
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $lines
+     * @return Collection<int|string, string>
+     */
+    private function accountCurrencies(array $lines): Collection
+    {
+        return Account::query()
+            ->whereIn('id', collect($lines)->pluck('account_id')->filter())
+            ->pluck('currency', 'id');
     }
 
     /**

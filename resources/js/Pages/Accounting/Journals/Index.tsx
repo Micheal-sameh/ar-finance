@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { BookOpen, Plus, Upload } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { Pagination } from '@/Components/ui/Pagination';
+import { ForeignAmount } from '@/Components/finance/ForeignAmount';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
@@ -177,6 +178,7 @@ export default function JournalsIndex({ entries, filters, authorOptions, viewing
                             <Table.HeadCell>Receipt no.</Table.HeadCell>
                             <Table.HeadCell>Source</Table.HeadCell>
                             {viewingAllTenants && <Table.HeadCell>Service</Table.HeadCell>}
+                            <Table.HeadCell>Currency / rate</Table.HeadCell>
                             <Table.HeadCell className="text-end pe-3">Amount</Table.HeadCell>
                         </Table.Head>
                         <tbody>
@@ -194,6 +196,17 @@ export default function JournalsIndex({ entries, filters, authorOptions, viewing
                                         <Badge variant="neutral">{entry.source_type}</Badge>
                                     </Table.Cell>
                                     {viewingAllTenants && <Table.Cell label="Service">{entry.tenant_name}</Table.Cell>}
+                                    <Table.Cell label="Currency / rate">
+                                        {entry.lines.some((line) => line.currency)
+                                            ? entry.lines
+                                                  .filter((line) => line.currency)
+                                                  .map((line) => (
+                                                      <div key={line.id}>
+                                                          <ForeignAmount amount={line.foreign_amount!} currency={line.currency!} rate={line.exchange_rate!} />
+                                                      </div>
+                                                  ))
+                                            : '—'}
+                                    </Table.Cell>
                                     <Table.Cell className="text-end pe-3" label="Amount">
                                         <MoneyDisplay amount={entryTotal(entry)} />
                                     </Table.Cell>
@@ -213,11 +226,12 @@ export default function JournalsIndex({ entries, filters, authorOptions, viewing
                 templateHref={route('journals.import-template')}
                 tenants={viewingAllTenants ? importTenants : undefined}
                 requiredColumns={['entry', 'date', 'description', 'account_code', 'debit', 'credit', 'cost_center']}
-                optionalColumns={['reference', 'line_description']}
+                optionalColumns={['reference', 'line_description', 'exchange_rate']}
                 notes={[
                     'One row per journal line. Rows with the same entry value form one journal entry.',
                     'date, description and reference must match on every row of an entry; each entry must balance.',
                     'Each line has either a debit or a credit. If any entry is invalid, nothing is posted.',
+                    'For a foreign-currency account (for example USD), enter the amount in that currency and fill exchange_rate.',
                 ]}
             />
         </>

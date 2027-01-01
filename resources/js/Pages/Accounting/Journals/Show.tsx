@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { ForeignAmount } from '@/Components/finance/ForeignAmount';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
@@ -61,6 +62,11 @@ export default function JournalsShow({ entry }: Props) {
                             <Table.Row key={line.id}>
                                 <Table.Cell className="ps-3">
                                     {line.account ? `${line.account.code} · ${line.account.name}` : '—'}
+                                    {line.currency && (
+                                        <div>
+                                            <ForeignAmount amount={line.foreign_amount!} currency={line.currency} rate={line.exchange_rate!} />
+                                        </div>
+                                    )}
                                 </Table.Cell>
                                 <Table.Cell>{line.description ?? '—'}</Table.Cell>
                                 <Table.Cell className="text-end">

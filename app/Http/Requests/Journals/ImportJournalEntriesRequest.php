@@ -40,6 +40,9 @@ class ImportJournalEntriesRequest extends FormRequest
         'line_description' => 'line_description',
         'line description' => 'line_description',
         'memo' => 'line_description',
+        'exchange_rate' => 'exchange_rate',
+        'exchange rate' => 'exchange_rate',
+        'rate' => 'exchange_rate',
     ];
 
     /** @var array<int, array{row: int, entry: string, date: string, description: string, reference: ?string, account_code: string, debit: float, credit: float, cost_center: ?string, line_description: ?string}> */
@@ -134,6 +137,14 @@ class ImportJournalEntriesRequest extends FormRequest
             return;
         }
 
+        $rate = str_replace(',', '', $values['exchange_rate'] ?? '');
+
+        if ($rate !== '' && (! is_numeric($rate) || (float) $rate <= 0)) {
+            $this->messages[] = "Row {$rowNumber}: exchange_rate must be a number above zero.";
+
+            return;
+        }
+
         $this->parsedRows[] = [
             'row' => $rowNumber,
             'entry' => $values['entry'],
@@ -143,6 +154,7 @@ class ImportJournalEntriesRequest extends FormRequest
             'account_code' => $values['account_code'],
             'debit' => $debit,
             'credit' => $credit,
+            'exchange_rate' => $rate === '' ? null : (float) $rate,
             'cost_center' => ($values['cost_center'] ?? '') !== '' ? $values['cost_center'] : null,
             'line_description' => ($values['line_description'] ?? '') !== '' ? $values['line_description'] : null,
         ];
