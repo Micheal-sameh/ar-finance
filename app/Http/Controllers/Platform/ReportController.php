@@ -47,6 +47,16 @@ class ReportController extends Controller
         ]);
     }
 
+    public function combinedBalanceSheet(Request $request): Response
+    {
+        $asOf = $request->string('as_of')->value() ?: now()->toDateString();
+
+        return Inertia::render('Platform/Reports/CombinedBalanceSheet', [
+            'sheets' => $this->reports->combinedBalanceSheet($asOf),
+            'filters' => ['as_of' => $asOf],
+        ]);
+    }
+
     public function serviceBalanceSheet(Request $request, Tenant $tenant): Response
     {
         abort_unless($tenant->is_active, 404);

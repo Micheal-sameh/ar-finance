@@ -57,7 +57,13 @@ export default function PlatformBalanceSheet({ rows, filters }: Props) {
         <>
             <Head title="Platform Balance Sheet" />
 
-            <PageHeader title="Balance Sheet — All Services" subtitle="Each service's assets, liabilities and equity, compared side by side." />
+            <PageHeader title="Balance Sheet — All Services" subtitle="Each service's assets, liabilities and equity, compared side by side."
+                action={
+                    <Link href={route('platform.reports.balance-sheet.combined', { as_of: filters.as_of })}>
+                        <Button variant="outline">View as balance sheet</Button>
+                    </Link>
+                }
+            />
 
             <Card>
                 <div className="mb-3">

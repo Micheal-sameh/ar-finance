@@ -80,6 +80,43 @@ class PlatformReportService
     }
 
     /**
+     * One ordinary balance sheet for all services together: accounts with the
+     * same code and name are added up. One sheet per base currency, because
+     * amounts in different currencies cannot be added. Transfers between
+     * services are not eliminated.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function combinedBalanceSheet(string $asOf): array
+    {
+        $reports = Tenant::query()->where('is_active', true)->orderBy('name')->get()
+            ->groupBy('base_currency')
+            ->map(fn ($tenants) => $tenants->map(fn (Tenant $tenant) => $this->serviceBalanceSheet($tenant, $asOf)));
+
+        return $reports->map(function ($sheets, string $currency) {
+            $combined = ['base_currency' => $currency];
+
+            foreach (['assets', 'liabilities', 'equity'] as $section) {
+                $combined[$section] = $sheets->flatMap(fn (array $sheet) => $sheet[$section])
+                    ->groupBy(fn (array $row) => $row['code'].'|'.$row['name'])
+                    ->map(fn ($rows) => [
+                        'code' => (string) $rows->first()['code'],
+                        'name' => $rows->first()['name'],
+                        'balance' => round($rows->sum('balance'), 2),
+                    ])
+                    ->sortBy('code', SORT_STRING)
+                    ->values()
+                    ->all();
+                $combined["total_{$section}"] = round($sheets->sum("total_{$section}"), 2);
+            }
+
+            $combined['is_balanced'] = abs($combined['total_assets'] - $combined['total_liabilities'] - $combined['total_equity']) < 0.005;
+
+            return $combined;
+        })->values()->all();
+    }
+
+    /**
      * @return array<int, array{tenant_id: int, tenant_name: string, base_currency: string, beginning_cash: float, ending_cash: float, net_change_in_cash: float}>
      */
     public function cashFlow(string $from, string $to): array

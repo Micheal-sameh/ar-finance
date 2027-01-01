@@ -72,6 +72,34 @@ class PlatformBalanceSheetTest extends TestCase
         $this->assertTrue($report['is_balanced']);
     }
 
+    public function test_the_combined_sheet_adds_up_all_services(): void
+    {
+        $this->serviceWithCapital('Alpha', 500);
+        $this->serviceWithCapital('Beta', 900);
+
+        $admin = User::factory()->create(['tenant_id' => null]);
+        $admin->assignRole('Platform Admin');
+
+        $response = $this->actingAs($admin)->get(route('platform.reports.balance-sheet.combined', ['as_of' => '2026-01-31']));
+
+        $response->assertOk();
+        [$sheet] = $response->viewData('page')['props']['sheets'];
+
+        $this->assertSame(['Alpha Cash', 'Beta Cash'], array_column($sheet['assets'], 'name'));
+        $this->assertSame([['code' => '3000', 'name' => 'Capital', 'balance' => 1400.0]], $sheet['equity']);
+        $this->assertSame(1400.0, $sheet['total_assets']);
+        $this->assertTrue($sheet['is_balanced']);
+    }
+
+    public function test_an_ordinary_user_cannot_open_the_combined_sheet(): void
+    {
+        $alpha = $this->serviceWithCapital('Alpha', 500);
+
+        $this->actingAs(User::where('tenant_id', $alpha->id)->first())
+            ->get(route('platform.reports.balance-sheet.combined'))
+            ->assertForbidden();
+    }
+
     public function test_an_ordinary_user_cannot_open_another_service(): void
     {
         $alpha = $this->serviceWithCapital('Alpha', 500);
