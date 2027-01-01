@@ -159,6 +159,7 @@ export default function JournalsCreate({ baseCurrency }: { baseCurrency: string 
                                 <span>Totals</span>
                                 <b>{formatMoney(totalDebit, baseCurrency)}</b>
                                 <b>{formatMoney(totalCredit, baseCurrency)}</b>
+                                <span />
                             </div>
                         </article>
                     </div>

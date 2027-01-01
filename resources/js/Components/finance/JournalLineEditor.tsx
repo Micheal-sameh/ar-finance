@@ -29,20 +29,25 @@ export function toBase(amount: number, rate: string): number {
     return Math.round((amount * (parseFloat(rate) || 0) + Number.EPSILON) * 100) / 100;
 }
 
+/** A foreign-currency line: the account's currency and the rate in use. */
+export interface Conversion {
+    currency: string;
+    rate: string;
+}
+
 export interface JournalLineEditorProps {
     lines: JournalLineInput[];
     onChange: (lines: JournalLineInput[]) => void;
     errors?: Record<string, string>;
     /** Per line: its account currency when that differs from the base currency, and the rate in use. */
-    conversions?: ({ currency: string; rate: string } | null)[];
+    conversions?: (Conversion | null)[];
     baseCurrency?: string;
 }
 
 /**
  * The debit/credit line-item grid used by every journal-entry form
  * (manual entries now; invoice/expense/payroll posting previews later).
- * Debit and credit are mutually exclusive per row — typing in one clears
- * the other, matching how a real ledger line works.
+ * Each line takes two rows so the account name has room to be read.
  */
 export function JournalLineEditor({ lines, onChange, errors = {}, conversions = [], baseCurrency = 'EGP' }: JournalLineEditorProps) {
     const { accounts } = useAccounts();
@@ -53,136 +58,144 @@ export function JournalLineEditor({ lines, onChange, errors = {}, conversions = 
         onChange(lines.map((line, i) => (i === index ? { ...line, ...patch } : line)));
     }
 
-    function addLine() {
-        onChange([...lines, emptyJournalLine()]);
-    }
-
-    function removeLine(index: number) {
-        onChange(lines.filter((_, i) => i !== index));
-    }
-
     return (
         <>
-            <div className='journal-head cc'>
+            <div className='journal-head'>
                 <span>ACCOUNT</span>
-                <span>DESCRIPTION</span>
                 <span className='text-end'>DEBIT</span>
                 <span className='text-end'>CREDIT</span>
-                <span>PROFIT / COST CENTER *</span>
                 <span />
             </div>
 
-            {lines.map((line, index) => {
-                const conversion = conversions[index];
-                const typed = (parseFloat(line.debit) || 0) + (parseFloat(line.credit) || 0);
+            {lines.map((line, index) => (
+                <JournalLineRow
+                    key={index}
+                    line={line}
+                    centerType={requiredCenterType(line.account_id)}
+                    conversion={conversions[index] ?? null}
+                    baseCurrency={baseCurrency}
+                    error={(field) => errors[`lines.${index}.${field}`]}
+                    onChange={(patch) => updateLine(index, patch)}
+                    onRemove={lines.length > 2 ? () => onChange(lines.filter((_, i) => i !== index)) : undefined}
+                />
+            ))}
 
-                return (
-                <div key={index}>
-                <div className='journal-row cc'>
-                    <div>
-                        <AccountPicker
-                            value={line.account_id}
-                            onChange={(accountId) => updateLine(index, { account_id: accountId, cost_center_id: null, exchange_rate: null })}
-                            error={errors[`lines.${index}.account_id`]}
-                            floating
-                        />
-                    </div>
-                    <div>
-                        <input
-                            type='text'
-                            value={line.description}
-                            onChange={(e) => updateLine(index, { description: e.target.value })}
-                            placeholder='Line memo (optional)'
-                            aria-label='Description'
-                        />
-                    </div>
-                    <div>
-                        <input
-                            type='number'
-                            step='0.01'
-                            min='0'
-                            className='num'
-                            value={line.debit}
-                            onChange={(e) =>
-                                updateLine(index, {
-                                    debit: e.target.value,
-                                    credit: e.target.value ? '' : line.credit,
-                                    cost_center_id: e.target.value || line.credit ? line.cost_center_id : null,
-                                })
-                            }
-                            placeholder='Debit'
-                            aria-label='Debit'
-                        />
-                    </div>
-                    <div>
-                        <input
-                            type='number'
-                            step='0.01'
-                            min='0'
-                            className='num'
-                            value={line.credit}
-                            onChange={(e) =>
-                                updateLine(index, {
-                                    credit: e.target.value,
-                                    debit: e.target.value ? '' : line.debit,
-                                    cost_center_id: e.target.value || line.debit ? line.cost_center_id : null,
-                                })
-                            }
-                            placeholder='Credit'
-                            aria-label='Credit'
-                        />
-                    </div>
-                    <div>
-                        <CostCenterPicker
-                            value={line.cost_center_id}
-                            filterType={requiredCenterType(line.account_id)}
-                            onChange={(costCenterId) => updateLine(index, { cost_center_id: costCenterId })}
-                            error={errors[`lines.${index}.cost_center_id`]}
-                            disabled={!hasAmount(line)}
-                        />
-                    </div>
-                    <button
-                        type='button'
-                        className='icon-btn'
-                        onClick={() => removeLine(index)}
-                        disabled={lines.length <= 2}
-                        aria-label='Remove line'
-                    >
-                        <Icon name='close' size={15} />
-                    </button>
-                </div>
-                {conversion && (
-                    <div className='d-flex flex-wrap align-items-center gap-2 px-3 pb-2' style={{ fontSize: '12px', color: 'var(--af-label)' }}>
-                        <span>Amounts on this line are in {conversion.currency}.</span>
-                        <label className='d-flex align-items-center gap-1 mb-0'>
-                            Rate: 1 {conversion.currency} =
-                            <input
-                                type='number'
-                                step='any'
-                                min='0'
-                                value={conversion.rate}
-                                onChange={(e) => updateLine(index, { exchange_rate: e.target.value })}
-                                placeholder='Rate'
-                                style={{ width: '110px' }}
-                            />
-                            {baseCurrency}
-                        </label>
-                        {typed > 0 && parseFloat(conversion.rate) > 0 && (
-                            <strong>
-                                = {toBase(typed, conversion.rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {baseCurrency}
-                            </strong>
-                        )}
-                        {errors[`lines.${index}.exchange_rate`] && <span className='field-error'>{errors[`lines.${index}.exchange_rate`]}</span>}
-                    </div>
-                )}
-                </div>
-                );
-            })}
-
-            <button type='button' className='add-line' onClick={addLine}>
+            <button type='button' className='add-line' onClick={() => onChange([...lines, emptyJournalLine()])}>
                 <Icon name='plus' size={16} />
                 Add another line
             </button>
         </>
+    );
+}
+
+interface JournalLineRowProps {
+    line: JournalLineInput;
+    centerType: CostCenterType | null;
+    conversion: Conversion | null;
+    baseCurrency: string;
+    error: (field: string) => string | undefined;
+    onChange: (patch: Partial<JournalLineInput>) => void;
+    /** Missing when the line cannot be removed. */
+    onRemove?: () => void;
+}
+
+function JournalLineRow({ line, centerType, conversion, baseCurrency, error, onChange, onRemove }: JournalLineRowProps) {
+    // Debit and credit are mutually exclusive: typing in one clears the other.
+    function setAmount(side: 'debit' | 'credit', value: string) {
+        const other = side === 'debit' ? 'credit' : 'debit';
+
+        onChange({
+            [side]: value,
+            [other]: value ? '' : line[other],
+            cost_center_id: value || line[other] ? line.cost_center_id : null,
+        });
+    }
+
+    const amountInput = (side: 'debit' | 'credit', label: string) => (
+        <input
+            type='number'
+            step='0.01'
+            min='0'
+            className={`journal-${side} num`}
+            value={line[side]}
+            onChange={(e) => setAmount(side, e.target.value)}
+            placeholder={conversion ? `${label} (${conversion.currency})` : label}
+            aria-label={label}
+        />
+    );
+
+    return (
+        <div className='journal-line'>
+            <div className='journal-row'>
+                <div className='journal-account'>
+                    <AccountPicker
+                        value={line.account_id}
+                        onChange={(accountId) => onChange({ account_id: accountId, cost_center_id: null, exchange_rate: null })}
+                        error={error('account_id')}
+                        floating
+                    />
+                </div>
+                {amountInput('debit', 'Debit')}
+                {amountInput('credit', 'Credit')}
+                <button type='button' className='icon-btn journal-remove' onClick={onRemove} disabled={!onRemove} aria-label='Remove line'>
+                    <Icon name='close' size={15} />
+                </button>
+                <input
+                    type='text'
+                    className='journal-memo'
+                    value={line.description}
+                    onChange={(e) => onChange({ description: e.target.value })}
+                    placeholder='Line memo (optional)'
+                    aria-label='Description'
+                />
+                <div className='journal-center'>
+                    <CostCenterPicker
+                        value={line.cost_center_id}
+                        filterType={centerType}
+                        onChange={(costCenterId) => onChange({ cost_center_id: costCenterId })}
+                        error={error('cost_center_id')}
+                        disabled={!hasAmount(line)}
+                    />
+                </div>
+            </div>
+            {conversion && (
+                <ExchangeRateStrip
+                    line={line}
+                    conversion={conversion}
+                    baseCurrency={baseCurrency}
+                    error={error('exchange_rate')}
+                    onChange={(rate) => onChange({ exchange_rate: rate })}
+                />
+            )}
+        </div>
+    );
+}
+
+interface ExchangeRateStripProps {
+    line: JournalLineInput;
+    conversion: Conversion;
+    baseCurrency: string;
+    error?: string;
+    onChange: (rate: string) => void;
+}
+
+/** Shown under a line on a foreign-currency account: the rate, and what the amount is worth in the books. */
+function ExchangeRateStrip({ line, conversion, baseCurrency, error, onChange }: ExchangeRateStripProps) {
+    const amount = (parseFloat(line.debit) || 0) + (parseFloat(line.credit) || 0);
+
+    return (
+        <div className='journal-rate'>
+            <label>
+                <span>1 {conversion.currency} =</span>
+                <input type='number' step='any' min='0' value={conversion.rate} onChange={(e) => onChange(e.target.value)} placeholder='Rate' />
+                <span>{baseCurrency}</span>
+            </label>
+            {amount > 0 && parseFloat(conversion.rate) > 0 && (
+                <strong>
+                    = {toBase(amount, conversion.rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {baseCurrency}
+                </strong>
+            )}
+            {error && <span className='field-error'>{error}</span>}
+        </div>
     );
 }

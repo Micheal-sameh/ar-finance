@@ -557,34 +557,34 @@ body {
     }
 }
 
-/* Journal lines: account, memo, debit/credit pair, cost center, remove. */
+/* Journal lines stack on phones. */
 @media (max-width: 767.98px) {
-    .journal-head,
-    .journal-head.cc {
+    .journal-head {
         display: none !important;
     }
 
-    .journal-row,
-    .journal-row.cc {
+    .journal-row {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 8px;
+        grid-template-areas:
+            "account account"
+            "debit credit"
+            "center center"
+            "memo memo"
+            "remove remove" !important;
     }
 
-    .journal-row.cc > :nth-child(1),
-    .journal-row.cc > :nth-child(2),
-    .journal-row.cc > :nth-child(5),
-    .journal-row.cc > :nth-child(6) {
-        grid-column: 1 / -1;
-    }
-
-    .journal-row.cc > :nth-child(6) {
-        justify-self: end;
+    .journal-remove {
+        justify-self: end !important;
     }
 
     .journal-total {
         grid-template-columns: minmax(0, 1fr) auto auto !important;
         padding-left: 12px;
         padding-right: 12px;
+    }
+
+    .journal-total > :last-child {
+        display: none !important;
     }
 }
 
