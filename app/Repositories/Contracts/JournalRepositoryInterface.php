@@ -12,6 +12,9 @@ interface JournalRepositoryInterface
 
     public function find(int $id): ?JournalEntry;
 
+    /** True if a bank transaction has claimed any of the entry's lines. */
+    public function hasBankMatchedLines(int $entryId): bool;
+
     /**
      * Create the entry and its lines as one write.
      *

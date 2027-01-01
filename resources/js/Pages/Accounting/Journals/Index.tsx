@@ -42,6 +42,7 @@ const SOURCE_TYPES = [
     { value: 'depreciation', label: 'Depreciation' },
     { value: 'revaluation', label: 'Currency Revaluation' },
     { value: 'opening_balance', label: 'Opening Balance' },
+    { value: 'reversal', label: 'Reversal' },
 ];
 
 function entryTotal(entry: JournalEntry): number {

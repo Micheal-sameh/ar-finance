@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\JournalReversalException;
 use App\Exceptions\UnbalancedJournalEntryException;
 use App\Http\Controllers\Concerns\ExportsExcel;
+use App\Http\Requests\Journals\CreateJournalEntryRequest;
+use App\Http\Requests\Journals\ReverseJournalEntryRequest;
 use App\Http\Requests\Journals\StoreJournalEntryRequest;
 use App\Models\JournalEntry;
 use App\Models\User;
 use App\Services\ExchangeRateService;
+use App\Services\JournalCorrectionService;
 use App\Services\JournalImportService;
 use App\Services\JournalService;
 use App\Support\TenantContext;
@@ -16,6 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class JournalEntryController extends Controller
@@ -67,13 +72,31 @@ class JournalEntryController extends Controller
         return $this->exportXlsx('journal-entries.xlsx', ['Date', 'Description', 'Reference', 'Receipt number', 'Source', 'Amount'], $rows);
     }
 
-    public function create(): Response
+    public function create(CreateJournalEntryRequest $request, JournalCorrectionService $corrections): Response|RedirectResponse
     {
-        $this->authorize('create', JournalEntry::class);
+        $baseCurrency = app(TenantContext::class)->tenant()?->base_currency ?? 'EGP';
+
+        try {
+            $copy = $request->copyId() === null ? null : $corrections->copyOf($request->copyId(), $baseCurrency);
+        } catch (JournalReversalException $e) {
+            return redirect()->route('journals.index')->with('error', $e->getMessage());
+        }
 
         return Inertia::render('Accounting/Journals/Create', [
-            'baseCurrency' => app(TenantContext::class)->tenant()?->base_currency ?? 'EGP',
+            'baseCurrency' => $baseCurrency,
+            'copy' => $copy,
         ]);
+    }
+
+    public function reverse(ReverseJournalEntryRequest $request, JournalEntry $journal, JournalCorrectionService $corrections): RedirectResponse
+    {
+        try {
+            $reversal = $corrections->reverse($journal, $request->reversalDate(), $request->user()->id);
+        } catch (RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('journals.show', $reversal)->with('success', 'Reversing entry posted.');
     }
 
     /**
@@ -92,12 +115,13 @@ class JournalEntryController extends Controller
         return response()->json(['rate' => $rates->rateFor($data['currency'], $data['date'])]);
     }
 
-    public function show(JournalEntry $journal): Response
+    public function show(JournalEntry $journal, JournalCorrectionService $corrections): Response
     {
         $this->authorize('view', $journal);
 
         return Inertia::render('Accounting/Journals/Show', [
             'entry' => $this->journals->find($journal->id),
+            'correction' => $corrections->state($journal),
         ]);
     }
 

@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { ForeignAmount } from '@/Components/finance/ForeignAmount';
+import { JournalActions, JournalCorrectionLinks, type JournalCorrection } from '@/Components/finance/JournalCorrections';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
@@ -10,9 +11,10 @@ import { formatDate, formatDateTime } from '@/utils/finance';
 
 interface Props {
     entry: JournalEntry;
+    correction: JournalCorrection;
 }
 
-export default function JournalsShow({ entry }: Props) {
+export default function JournalsShow({ entry, correction }: Props) {
     const totalDebit = entry.lines.reduce((sum, line) => sum + parseFloat(line.debit), 0);
     const totalCredit = entry.lines.reduce((sum, line) => sum + parseFloat(line.credit), 0);
 
@@ -23,8 +25,15 @@ export default function JournalsShow({ entry }: Props) {
             <PageHeader
                 title={`Journal Entry #${entry.id}`}
                 subtitle={entry.description}
-                action={<Badge variant={entry.posted_at ? 'success' : 'neutral'}>{entry.posted_at ? 'Posted' : 'Draft'}</Badge>}
+                action={
+                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                        <Badge variant={entry.posted_at ? 'success' : 'neutral'}>{entry.posted_at ? 'Posted' : 'Draft'}</Badge>
+                        <JournalActions entry={entry} correction={correction} />
+                    </div>
+                }
             />
+
+            <JournalCorrectionLinks correction={correction} />
 
             <Card padded={false}>
                 <div className="row g-3 p-3" style={{ borderBottom: '1px solid var(--af-border)' }}>
