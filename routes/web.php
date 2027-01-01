@@ -34,6 +34,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\ReceiptBookController as TenantReceiptBookController;
 use App\Http\Controllers\ReceivedPaymentController;
+use App\Http\Controllers\RecurringJournalController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TenantSwitchController;
 use App\Http\Controllers\TwoFactorChallengeController;
@@ -170,6 +171,11 @@ Route::middleware(['auth', 'active', 'tenant', 'throttle:240,1'])->group(functio
     Route::get('journals/import/{journalImport}', [JournalImportController::class, 'show'])->whereNumber('journalImport')->name('journals.import.show');
     Route::post('journals/import/{journalImport}/confirm', [JournalImportController::class, 'confirm'])->whereNumber('journalImport')->name('journals.import.confirm');
     Route::resource('journals', JournalEntryController::class)->only(['create', 'store', 'show']);
+
+    Route::resource('recurring-journals', RecurringJournalController::class)->except(['show'])
+        ->parameters(['recurring-journals' => 'recurringJournal']);
+    Route::post('recurring-journals/{recurringJournal}/pause', [RecurringJournalController::class, 'pause'])->name('recurring-journals.pause');
+    Route::post('recurring-journals/{recurringJournal}/resume', [RecurringJournalController::class, 'resume'])->name('recurring-journals.resume');
 
     Route::get('cost-centers/options', [CostCenterController::class, 'options'])->name('cost-centers.options');
     Route::get('cost-centers/export', [CostCenterController::class, 'export'])->name('cost-centers.export');

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Vault, Gauge, HeartHandshake, Target, HandCoins, Boxes, BookOpen, BookText, Building2, Calendar, CircleDollarSign, ClipboardList, FileText, Globe, LandmarkIcon, ListTree, LayoutDashboard, PiggyBank, Receipt, ReceiptText, Percent, RefreshCw, Scale, ShieldCheck, Tags, TrendingUp, Truck, Undo2, Users, Users2, Waves, Workflow } from 'lucide-react';
+import { ArrowLeftRight, Vault, Gauge, HeartHandshake, Target, HandCoins, Boxes, BookOpen, BookText, Building2, Calendar, CircleDollarSign, ClipboardList, FileText, Globe, LandmarkIcon, ListTree, LayoutDashboard, PiggyBank, Receipt, ReceiptText, Percent, RefreshCw, Repeat, Scale, ShieldCheck, Tags, TrendingUp, Truck, Undo2, Users, Users2, Waves, Workflow } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface NavConfigItem {
@@ -76,6 +76,7 @@ export const navConfig: NavConfigGroup[] = [
             { label: 'Chart of Accounts', routeName: 'accounts.index', icon: ListTree, permission: 'accounts.view' },
             { label: 'GL Mapping', routeName: 'gl-mapping.index', icon: Workflow, permission: 'accounts.view' },
             { label: 'Journal Entries', routeName: 'journals.index', icon: BookOpen, permission: 'journals.view' },
+            { label: 'Recurring Entries', routeName: 'recurring-journals.index', icon: Repeat, permission: 'journals.view' },
             { label: 'P&C Centers', routeName: 'cost-centers.index', icon: PiggyBank, permission: 'cost_centers.view' },
             { label: 'Budgets', routeName: 'budgets.index', icon: Target, permission: 'accounts.view' },
             { label: 'Fixed Assets', routeName: 'fixed-assets.index', icon: Boxes, permission: 'fixed_assets.view' },

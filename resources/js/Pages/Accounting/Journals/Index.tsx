@@ -39,6 +39,7 @@ const SOURCE_TYPES = [
     { value: 'expense', label: 'Expense' },
     { value: 'payroll', label: 'Payroll' },
     { value: 'manual', label: 'Manual' },
+    { value: 'recurring', label: 'Recurring' },
     { value: 'depreciation', label: 'Depreciation' },
     { value: 'revaluation', label: 'Currency Revaluation' },
     { value: 'opening_balance', label: 'Opening Balance' },

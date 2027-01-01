@@ -22,6 +22,7 @@ use App\Repositories\Contracts\PayrollRunRepositoryInterface;
 use App\Repositories\Contracts\PurchaseOrderRepositoryInterface;
 use App\Repositories\Contracts\ReceiptBookRepositoryInterface;
 use App\Repositories\Contracts\ReceivedPaymentRepositoryInterface;
+use App\Repositories\Contracts\RecurringJournalRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Contracts\VendorRepositoryInterface;
 use App\Repositories\Eloquent\EloquentAccountRepository;
@@ -44,6 +45,7 @@ use App\Repositories\Eloquent\EloquentPayrollRunRepository;
 use App\Repositories\Eloquent\EloquentPurchaseOrderRepository;
 use App\Repositories\Eloquent\EloquentReceiptBookRepository;
 use App\Repositories\Eloquent\EloquentReceivedPaymentRepository;
+use App\Repositories\Eloquent\EloquentRecurringJournalRepository;
 use App\Repositories\Eloquent\EloquentUserRepository;
 use App\Repositories\Eloquent\EloquentVendorRepository;
 use Illuminate\Support\ServiceProvider;
@@ -73,6 +75,7 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(BankAccountRepositoryInterface::class, EloquentBankAccountRepository::class);
         $this->app->bind(BankTransactionRepositoryInterface::class, EloquentBankTransactionRepository::class);
         $this->app->bind(ExchangeRateRepositoryInterface::class, EloquentExchangeRateRepository::class);
+        $this->app->bind(RecurringJournalRepositoryInterface::class, EloquentRecurringJournalRepository::class);
         $this->app->bind(UserRepositoryInterface::class, EloquentUserRepository::class);
     }
 }
