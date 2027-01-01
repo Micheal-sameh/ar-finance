@@ -27,6 +27,24 @@ function money(amount: number, currency: string) {
     return `${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
 }
 
+// Services can keep their books in different currencies, which cannot be added together.
+function totalsByCurrency(rows: Row[]) {
+    const totals = new Map<string, Omit<Row, 'tenant_id' | 'tenant_name'>>();
+
+    for (const row of rows) {
+        const total = totals.get(row.base_currency);
+        totals.set(row.base_currency, {
+            base_currency: row.base_currency,
+            total_assets: (total?.total_assets ?? 0) + row.total_assets,
+            total_liabilities: (total?.total_liabilities ?? 0) + row.total_liabilities,
+            total_equity: (total?.total_equity ?? 0) + row.total_equity,
+            is_balanced: (total?.is_balanced ?? true) && row.is_balanced,
+        });
+    }
+
+    return [...totals.values()];
+}
+
 export default function PlatformBalanceSheet({ rows, filters }: Props) {
     const [asOf, setAsOf] = useState(filters.as_of);
 
@@ -76,6 +94,19 @@ export default function PlatformBalanceSheet({ rows, filters }: Props) {
                             </Table.Row>
                         ))}
                     </tbody>
+                    <tfoot>
+                        {totalsByCurrency(rows).map((total) => (
+                            <Table.Row key={total.base_currency} className="fw-semibold">
+                                <Table.Cell className="ps-3">Total ({total.base_currency})</Table.Cell>
+                                <Table.Cell className="text-end">{money(total.total_assets, total.base_currency)}</Table.Cell>
+                                <Table.Cell className="text-end">{money(total.total_liabilities, total.base_currency)}</Table.Cell>
+                                <Table.Cell className="text-end">{money(total.total_equity, total.base_currency)}</Table.Cell>
+                                <Table.Cell className="text-end pe-3">
+                                    <Badge variant={total.is_balanced ? 'success' : 'danger'}>{total.is_balanced ? 'Balanced' : 'Out of balance'}</Badge>
+                                </Table.Cell>
+                            </Table.Row>
+                        ))}
+                    </tfoot>
                 </Table>
             </Card>
         </>
