@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { Button } from '@/Components/ui/Button';
 import { Input } from '@/Components/ui/Input';
@@ -36,12 +36,9 @@ export function JournalActions({ entry, correction }: { entry: JournalEntry & { 
                     Reverse
                 </Button>
             )}
-            <Link
-                className="btn btn-sm btn-outline-secondary"
-                href={route('journals.create', { copy: entry.id, for_tenant: entry.tenant_id })}
-            >
+            <Button variant="outline" size="sm" onClick={() => router.visit(route('journals.create', { copy: entry.id, for_tenant: entry.tenant_id }))}>
                 Copy and correct
-            </Link>
+            </Button>
 
             <Modal
                 open={open}

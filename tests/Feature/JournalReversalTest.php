@@ -266,6 +266,25 @@ class JournalReversalTest extends TestCase
             ->where('copy.has_blank_amounts', true));
     }
 
+    public function test_a_copy_of_an_entry_without_cost_centers_asks_for_them_before_posting(): void
+    {
+        $original = $this->entry(withCenter: false);
+        $copy = null;
+
+        $this->get(route('journals.create', ['copy' => $original->id]))->assertInertia(function ($page) use (&$copy) {
+            $copy = $page->toArray()['props']['copy'];
+        });
+
+        $this->assertSame([null, null], array_column($copy['lines'], 'cost_center_id'));
+
+        $lines = array_map(fn (array $line) => [...$line, 'debit' => $line['debit'] ?: 0, 'credit' => $line['credit'] ?: 0], $copy['lines']);
+
+        $this->post(route('journals.store'), [...$copy, 'date' => '2026-12-31', 'lines' => $lines])
+            ->assertSessionHasErrors(['lines.0.cost_center_id', 'lines.1.cost_center_id']);
+
+        $this->assertSame(1, JournalEntry::count());
+    }
+
     public function test_only_manual_entries_can_be_copied(): void
     {
         $invoice = $this->entry(JournalSourceType::Invoice);
