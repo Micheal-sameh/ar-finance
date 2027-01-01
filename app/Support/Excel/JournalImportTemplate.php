@@ -58,7 +58,7 @@ class JournalImportTemplate
             ['reference', 'No', 'Must be the same on every row of an entry.'],
             ['account_code', 'Yes', 'Code of an active, non-parent account.'],
             ['debit', 'Yes*', 'A number. Each line needs either a debit or a credit, not both.'],
-            ['credit', 'Yes*', 'A number. Each entry must balance: total debits = total credits. Revenue lines always post as a debit and expense lines as a credit, whichever column you use.'],
+            ['credit', 'Yes*', 'A number. Each entry must balance: total debits = total credits.'],
             ['cost_center', 'Yes', 'Name of an active center. Revenue accounts need a profit center, expense accounts a cost center.'],
             ['line_description', 'No', 'A note for this line.'],
             ['', '', ''],

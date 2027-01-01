@@ -112,20 +112,23 @@ CSV;
         $this->assertEqualsWithDelta(1150.50, (float) $sale->lines->sum('credit'), 0.001);
     }
 
-    public function test_revenue_and_expense_amounts_are_forced_to_their_side(): void
+    public function test_amounts_stay_on_the_side_they_were_entered(): void
     {
-        // Revenue entered as a credit stays posted as a debit; expense as a debit posts as a credit
-        // (same rule as the manual form).
+        // A cash sale: one debit on the asset, several revenue credits.
         $csv = <<<'CSV'
-A1,2026-01-10,Odd,,4000,,100,Shop,
-A1,2026-01-10,Odd,,5000,100,,Admin,
+A1,2026-12-31,Cashier sales,INV-1,1000,20500,,Shop,
+A1,2026-12-31,Cashier sales,INV-1,4000,,8000,Shop,
+A1,2026-12-31,Cashier sales,INV-1,4000,,7500,Shop,
+A1,2026-12-31,Cashier sales,INV-1,4000,,5000,Shop,
 CSV;
 
         $this->importAndSave($csv);
 
         $lines = JournalEntry::first()->lines;
-        $this->assertEqualsWithDelta(100, (float) $lines->firstWhere('account_id', Account::where('code', '4000')->value('id'))->debit, 0.001);
-        $this->assertEqualsWithDelta(100, (float) $lines->firstWhere('account_id', Account::where('code', '5000')->value('id'))->credit, 0.001);
+        $revenue = $lines->where('account_id', Account::where('code', '4000')->value('id'));
+        $this->assertEqualsWithDelta(20500, (float) $revenue->sum('credit'), 0.001);
+        $this->assertEqualsWithDelta(0, (float) $revenue->sum('debit'), 0.001);
+        $this->assertEqualsWithDelta(20500, (float) $lines->sum('debit'), 0.001);
     }
 
     public function test_one_bad_entry_means_nothing_posts_and_every_problem_is_reported(): void

@@ -193,10 +193,6 @@ class JournalService
     }
 
     /**
-     * Revenue lines are always posted as a debit and expense lines as a
-     * credit, whichever column the amount was entered in (the same rule as
-     * the manual entry form).
-     *
      * @param  array<int, array<string, mixed>>  $lines
      * @param  Collection<string, Account>  $accountsByCode
      * @param  Collection<string, CostCenter>  $centersByName
@@ -212,24 +208,13 @@ class JournalService
             sourceType: JournalSourceType::Manual,
             sourceId: null,
             createdBy: $createdBy,
-            lines: array_map(function (array $line) use ($accountsByCode, $centersByName) {
-                $account = $accountsByCode->get(mb_strtolower($line['account_code']));
-                $amount = $line['debit'] + $line['credit'];
-
-                [$debit, $credit] = match ($account->type) {
-                    AccountType::Revenue => [$amount, 0.0],
-                    AccountType::Expense => [0.0, $amount],
-                    default => [$line['debit'], $line['credit']],
-                };
-
-                return new JournalLineData(
-                    accountId: $account->id,
-                    debit: $debit,
-                    credit: $credit,
-                    costCenterId: $centersByName->get(mb_strtolower($line['cost_center']))->id,
-                    description: $line['line_description'],
-                );
-            }, $lines),
+            lines: array_map(fn (array $line) => new JournalLineData(
+                accountId: $accountsByCode->get(mb_strtolower($line['account_code']))->id,
+                debit: $line['debit'],
+                credit: $line['credit'],
+                costCenterId: $centersByName->get(mb_strtolower($line['cost_center']))->id,
+                description: $line['line_description'],
+            ), $lines),
         );
     }
 

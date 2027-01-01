@@ -263,7 +263,7 @@ class JournalPostingTest extends TestCase
         $this->assertDatabaseHas('accounts', ['id' => $cash->id]);
     }
 
-    public function test_revenue_is_forced_to_debit_and_expense_to_credit_regardless_of_column_entered(): void
+    public function test_revenue_and_expense_amounts_stay_on_the_side_entered(): void
     {
         $revenue = $this->account('4000', 'Sales', AccountType::Revenue, 'credit');
         $expense = $this->account('5000', 'Rent', AccountType::Expense, 'debit');
@@ -272,15 +272,15 @@ class JournalPostingTest extends TestCase
 
         $this->actingAs($this->user)->post(route('journals.store'), [
             'date' => now()->toDateString(),
-            'description' => 'Forced sides',
+            'description' => 'Entered sides',
             'lines' => [
                 ['account_id' => $revenue->id, 'debit' => 0, 'credit' => 80, 'cost_center_id' => $profit->id],
                 ['account_id' => $expense->id, 'debit' => 80, 'credit' => 0, 'cost_center_id' => $cost->id],
             ],
         ])->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('journal_lines', ['account_id' => $revenue->id, 'debit' => 80, 'credit' => 0]);
-        $this->assertDatabaseHas('journal_lines', ['account_id' => $expense->id, 'debit' => 0, 'credit' => 80]);
+        $this->assertDatabaseHas('journal_lines', ['account_id' => $revenue->id, 'debit' => 0, 'credit' => 80]);
+        $this->assertDatabaseHas('journal_lines', ['account_id' => $expense->id, 'debit' => 80, 'credit' => 0]);
     }
 
     public function test_revenue_and_expense_lines_reject_the_wrong_center_type(): void

@@ -85,31 +85,8 @@ class StoreJournalEntryRequest extends FormRequest
         $data = $this->validated();
         $data['source_type'] = JournalSourceType::Manual->value;
         $data['created_by'] = $this->user()->id;
-        $data['lines'] = $this->forceSideByAccountType($data['lines']);
 
         return CreateJournalEntryData::fromArray($data);
-    }
-
-    /**
-     * Revenue lines are always posted as a debit and cost (expense) lines
-     * as a credit, whichever column the amount was entered in.
-     *
-     * @param  array<int, array<string, mixed>>  $lines
-     * @return array<int, array<string, mixed>>
-     */
-    private function forceSideByAccountType(array $lines): array
-    {
-        $accountTypes = $this->accountTypes($lines);
-
-        return array_map(function (array $line) use ($accountTypes) {
-            $amount = (float) $line['debit'] + (float) $line['credit'];
-
-            return match ($accountTypes[$line['account_id']] ?? null) {
-                AccountType::Revenue => [...$line, 'debit' => $amount, 'credit' => 0],
-                AccountType::Expense => [...$line, 'debit' => 0, 'credit' => $amount],
-                default => $line,
-            };
-        }, $lines);
     }
 
     /**
