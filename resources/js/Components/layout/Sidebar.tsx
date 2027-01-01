@@ -35,6 +35,29 @@ export function Sidebar({
         setBranchQuery('');
         setBranchOpen(!branchOpen);
     };
+    const branchRef = useRef<HTMLDivElement>(null);
+
+    // The service menu closes on a click anywhere outside it, or on Escape.
+    // Capture phase, so an element that stops propagation cannot keep it open.
+    useEffect(() => {
+        if (!branchOpen) return;
+
+        const closeOnOutsideClick = (event: PointerEvent) => {
+            if (!branchRef.current?.contains(event.target as Node)) setBranchOpen(false);
+        };
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setBranchOpen(false);
+        };
+
+        document.addEventListener('pointerdown', closeOnOutsideClick, true);
+        document.addEventListener('keydown', closeOnEscape);
+
+        return () => {
+            document.removeEventListener('pointerdown', closeOnOutsideClick, true);
+            document.removeEventListener('keydown', closeOnEscape);
+        };
+    }, [branchOpen]);
+
     const navRef = useRef<HTMLElement>(null);
     const { platform, memberTenants, auth, enabledModules } = usePage<{
         enabledModules: string[];
@@ -116,7 +139,7 @@ export function Sidebar({
             </Link>
 
             {platform && (
-                <div className="branch-wrap" onClick={(event) => event.stopPropagation()}>
+                <div ref={branchRef} className="branch-wrap" onClick={(event) => event.stopPropagation()}>
                     <button type="button" className="branch-switcher" onClick={toggleBranchMenu}>
                         <span className="branch-icon">
                             <Icon name="bank" size={17} />
@@ -173,7 +196,7 @@ export function Sidebar({
             )}
 
             {!platform && memberTenants && (
-                <div className="branch-wrap" onClick={(event) => event.stopPropagation()}>
+                <div ref={branchRef} className="branch-wrap" onClick={(event) => event.stopPropagation()}>
                     <button type="button" className="branch-switcher" onClick={toggleBranchMenu}>
                         <span className="branch-icon">
                             <Icon name="bank" size={17} />
