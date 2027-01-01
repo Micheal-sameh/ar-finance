@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import { Select } from '@/Components/ui/Select';
 import { Icon, type IconName } from '@/Components/layout/Icon';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import type { BudgetSummary } from '@/types/finance';
@@ -359,8 +360,8 @@ export default function DashboardIndex({ summary, baseCurrency }: Props) {
             <PageHeader title="Dashboard" subtitle="Here’s how your organization is performing." />
 
             <div className="filters-row">
-                <select
-                    className="select-button"
+                <Select
+                    style={{ maxWidth: '170px' }}
                     aria-label="Period"
                     value=""
                     onChange={(event) => applyPreset(event.target.value)}
@@ -372,7 +373,7 @@ export default function DashboardIndex({ summary, baseCurrency }: Props) {
                     <option value="lastMonth">Last month</option>
                     <option value="quarter">This quarter</option>
                     <option value="year">This year</option>
-                </select>
+                </Select>
                 <input
                     type="date"
                     className="select-button"

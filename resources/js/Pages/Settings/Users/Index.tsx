@@ -17,7 +17,8 @@ import type { AppUser, Paginated, Tenant, UserStatus } from '@/types/finance';
 
 const PLATFORM_ROLES = ['Platform Admin', 'Portal Manager'];
 
-function RoleOptions({ roles }: { roles: string[] }) {
+// Called, not rendered as <…/>: Select reads the option elements themselves.
+function roleOptions(roles: string[]) {
     const platformRoles = roles.filter((role) => PLATFORM_ROLES.includes(role));
     const tenantRoles = roles.filter((role) => !PLATFORM_ROLES.includes(role));
 
@@ -239,7 +240,7 @@ export default function UsersIndex({ users, filters, canManage, canAssignTenant,
                             style={{ maxWidth: '170px' }}
                         >
                             <option value="">All roles</option>
-                            <RoleOptions roles={availableRoles} />
+                            {roleOptions(availableRoles)}
                         </Select>
                         <Select
                             value={filters.status ?? ''}
@@ -288,7 +289,7 @@ export default function UsersIndex({ users, filters, canManage, canAssignTenant,
                                                 onChange={(e) => assignRole(user, e.target.value)}
                                                 style={{ maxWidth: '180px' }}
                                             >
-                                                <RoleOptions roles={availableRoles} />
+                                                {roleOptions(availableRoles)}
                                             </Select>
                                         ) : (
                                             <div className="d-flex gap-1 flex-wrap">
@@ -388,7 +389,7 @@ export default function UsersIndex({ users, filters, canManage, canAssignTenant,
                     <Input label="Temporary password" help="A first password to give the person. They should change it after signing in." type="password" autoComplete="new-password" value={createForm.data.password} onChange={(e) => createForm.setData('password', e.target.value)} error={createForm.errors.password} />
                     <Select label="Role" help="What the person is allowed to do, for example an Accountant can post entries and a Viewer can only look." value={createForm.data.role} onChange={(e) => createForm.setData('role', e.target.value)} error={createForm.errors.role}>
                         <option value="">Select a role…</option>
-                        <RoleOptions roles={availableRoles} />
+                        {roleOptions(availableRoles)}
                     </Select>
                     {!createIsPlatformRole && (
                         <TenantCheckboxes
@@ -498,7 +499,7 @@ export default function UsersIndex({ users, filters, canManage, canAssignTenant,
                         error={form.errors.role}
                     >
                         <option value="">Select a role…</option>
-                        <RoleOptions roles={availableRoles} />
+                        {roleOptions(availableRoles)}
                     </Select>
                     <Select
                         label="Status"

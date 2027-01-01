@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Copy, History, Save, Trash2, Upload } from 'lucide-react';
 import { ClipboardEvent, useEffect, useMemo, useState } from 'react';
+import { Select } from '@/Components/ui/Select';
 import { AccountPicker } from '@/Components/finance/AccountPicker';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
@@ -219,8 +220,7 @@ export default function BudgetsEdit({ budget, costCenters, imported }: Props) {
                             </td>
                             {costCenters.length > 0 && (
                                 <td style={{ padding: '4px' }}>
-                                    <select
-                                        className="form-select form-select-sm"
+                                    <Select
                                         aria-label={`Cost center for ${account?.name}`}
                                         style={{ minWidth: '130px', fontSize: '12px' }}
                                         disabled={!canManage}
@@ -233,7 +233,7 @@ export default function BudgetsEdit({ budget, costCenters, imported }: Props) {
                                                 {center.name}
                                             </option>
                                         ))}
-                                    </select>
+                                    </Select>
                                 </td>
                             )}
                             {row.months.map((text, index) => (

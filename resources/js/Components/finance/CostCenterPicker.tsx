@@ -19,8 +19,8 @@ const GROUPS: { type: CostCenterType; label: string }[] = [
 
 /**
  * Cost-center tagging dropdown, fed by the shared useCostCenters() hook.
- * Cost centers are a short, flat-ish list per tenant, so a plain select
- * is enough — no need for AccountPicker's searchable combobox treatment.
+ * Cost centers are a short, flat-ish list per tenant, so a plain
+ * dropdown is enough — no need for AccountPicker's searchable combobox treatment.
  */
 export function CostCenterPicker({ value, onChange, filterType = null, tenantId = null, emptyLabel = 'No center', ...rest }: CostCenterPickerProps) {
     const { costCenters, loading } = useCostCenters(tenantId);

@@ -1,6 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { FormEvent } from 'react';
+import { Select } from '@/Components/ui/Select';
 import { AccountPicker } from '@/Components/finance/AccountPicker';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Button } from '@/Components/ui/Button';
@@ -120,13 +121,13 @@ export default function GlMappingIndex({ rows, paymentAccounts, canManage }: Pro
                             <div key={index} className="d-flex gap-2 align-items-end flex-wrap">
                                 <div style={{ width: '160px' }}>
                                     <span className="fg-label">Method</span>
-                                    <select className="form-select" value={row.method} disabled={!canManage} onChange={(e) => setExtra(index, { method: e.target.value as PaymentMethodKey })}>
+                                    <Select aria-label="Method" value={row.method} disabled={!canManage} onChange={(e) => setExtra(index, { method: e.target.value as PaymentMethodKey })}>
                                         {PAYMENT_METHODS.map((method) => (
                                             <option key={method.value} value={method.value}>
                                                 {method.label}
                                             </option>
                                         ))}
-                                    </select>
+                                    </Select>
                                 </div>
                                 <div style={{ flex: '1 1 260px' }}>
                                     <span className="fg-label">Account</span>
