@@ -236,6 +236,13 @@ class AttachmentTest extends TestCase
         Storage::disk('local')->assertExists($attachment->path);
     }
 
+    public function test_the_private_disk_does_not_serve_the_file_without_a_signed_url(): void
+    {
+        $attachment = $this->attachmentOn($this->record('journals'));
+
+        $this->actingAs($this->userWithRole('Super Admin'))->get('/storage/'.$attachment->path)->assertForbidden();
+    }
+
     public function test_a_user_who_cannot_view_the_record_cannot_download_its_files(): void
     {
         $attachment = $this->attachmentOn($this->record('bills'));
