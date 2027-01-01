@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Models\Tenant;
 use App\Services\PlatformReportService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -42,6 +43,19 @@ class ReportController extends Controller
 
         return Inertia::render('Platform/Reports/BalanceSheet', [
             'rows' => $this->reports->balanceSheet($asOf),
+            'filters' => ['as_of' => $asOf],
+        ]);
+    }
+
+    public function serviceBalanceSheet(Request $request, Tenant $tenant): Response
+    {
+        abort_unless($tenant->is_active, 404);
+
+        $asOf = $request->string('as_of')->value() ?: now()->toDateString();
+
+        return Inertia::render('Platform/Reports/ServiceBalanceSheet', [
+            'service' => $tenant->only('id', 'name', 'base_currency'),
+            'report' => $this->reports->serviceBalanceSheet($tenant, $asOf),
             'filters' => ['as_of' => $asOf],
         ]);
     }

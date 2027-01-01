@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
@@ -84,7 +84,9 @@ export default function PlatformBalanceSheet({ rows, filters }: Props) {
                     <tbody>
                         {rows.map((row) => (
                             <Table.Row key={row.tenant_id}>
-                                <Table.Cell className="ps-3">{row.tenant_name}</Table.Cell>
+                                <Table.Cell className="ps-3">
+                                    <Link href={route('platform.reports.balance-sheet.show', { tenant: row.tenant_id, as_of: filters.as_of })}>{row.tenant_name}</Link>
+                                </Table.Cell>
                                 <Table.Cell className="text-end">{money(row.total_assets, row.base_currency)}</Table.Cell>
                                 <Table.Cell className="text-end">{money(row.total_liabilities, row.base_currency)}</Table.Cell>
                                 <Table.Cell className="text-end">{money(row.total_equity, row.base_currency)}</Table.Cell>

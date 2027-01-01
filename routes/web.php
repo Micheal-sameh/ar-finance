@@ -111,6 +111,7 @@ Route::middleware(['auth', 'active', 'permission:platform.access', 'throttle:240
         Route::get('trial-balance', [PlatformReportController::class, 'trialBalance'])->name('trial-balance');
         Route::get('profit-and-loss', [PlatformReportController::class, 'profitAndLoss'])->name('profit-and-loss');
         Route::get('balance-sheet', [PlatformReportController::class, 'balanceSheet'])->name('balance-sheet');
+        Route::get('balance-sheet/{tenant}', [PlatformReportController::class, 'serviceBalanceSheet'])->name('balance-sheet.show');
         Route::get('cash-flow', [PlatformReportController::class, 'cashFlow'])->name('cash-flow');
         Route::get('vat-return', [PlatformReportController::class, 'vatReturn'])->name('vat-return');
         Route::get('aging', [PlatformReportController::class, 'aging'])->name('aging');

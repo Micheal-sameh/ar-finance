@@ -70,6 +70,16 @@ class PlatformReportService
     }
 
     /**
+     * One service's full balance sheet, account by account.
+     *
+     * @return array<string, mixed>
+     */
+    public function serviceBalanceSheet(Tenant $tenant, string $asOf): array
+    {
+        return $this->tenantContext->runAs($tenant->id, fn () => $this->reports->balanceSheet($asOf));
+    }
+
+    /**
      * @return array<int, array{tenant_id: int, tenant_name: string, base_currency: string, beginning_cash: float, ending_cash: float, net_change_in_cash: float}>
      */
     public function cashFlow(string $from, string $to): array
