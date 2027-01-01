@@ -186,6 +186,33 @@ class CreditNoteTest extends TestCase
         $this->assertSame(0.0, $this->net($this->fx));
     }
 
+    public function test_pieces_of_a_revalued_invoice_leave_nothing_in_the_receivable(): void
+    {
+        $invoice = $this->invoice(overrides: ['currency' => 'USD', 'exchange_rate' => 50]);
+        // 228 USD is carried at 11,884.15; each half alone rounds to 5,942.07.
+        $this->revalue($invoice, 52.123457);
+
+        $this->credit($invoice, [100], ['fx_gain_loss_account_id' => $this->fx->id])->assertSessionHas('success');
+        $this->credit($invoice, [100], ['fx_gain_loss_account_id' => $this->fx->id])->assertSessionHas('success');
+
+        $this->assertSame(0.0, $this->net($this->ar));
+        $this->assertSame(0.0, $this->net($this->fx));
+    }
+
+    public function test_finishing_a_credit_after_a_revaluation_clears_the_receivable(): void
+    {
+        $invoice = $this->invoice([[3, 33.33, 14]], ['currency' => 'USD', 'exchange_rate' => 47.333333]);
+        $this->credit($invoice, [33.35])->assertSessionHas('success');
+        $this->revalue($invoice, 52.123457);
+
+        $this->credit($invoice, [66.64], ['fx_gain_loss_account_id' => $this->fx->id])->assertSessionHas('success');
+
+        $this->assertSame('credited', $invoice->refresh()->status->value);
+        $this->assertSame(0.0, $this->net($this->ar));
+        $this->assertSame(0.0, $this->net($this->revenue));
+        $this->assertSame(0.0, $this->net($this->vat));
+    }
+
     public function test_revaluation_only_remeasures_what_is_still_owed(): void
     {
         $invoice = $this->invoice(overrides: ['currency' => 'USD', 'exchange_rate' => 50]);

@@ -134,7 +134,9 @@ class QuotationTest extends TestCase
         $this->actingAs($this->user)->get(route('quotations.index'))
             ->assertInertia(fn ($page) => $page->component('Sales/Quotations/Index')->has('quotations.data', 1));
         $this->actingAs($this->user)->get(route('quotations.create'))->assertOk();
-        $this->actingAs($this->user)->get(route('quotations.edit', $quotation->id))->assertOk();
+        $this->actingAs($this->user)->get(route('quotations.edit', $quotation->id))
+            ->assertInertia(fn ($page) => $page
+                ->where('quotation.issue_date', fn (string $date) => str_starts_with($date, now()->toDateString())));
         $this->actingAs($this->user)->get(route('quotations.show', $quotation->id))
             ->assertInertia(fn ($page) => $page->component('Sales/Quotations/Show')->where('quotation.id', $quotation->id));
         $this->actingAs($this->user)->get(route('quotations.pdf', $quotation->id))

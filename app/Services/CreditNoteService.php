@@ -10,6 +10,8 @@ use App\Enums\JournalSourceType;
 use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
+use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Repositories\Contracts\CreditNoteRepositoryInterface;
 use App\Repositories\Contracts\InvoiceRepositoryInterface;
 use App\Support\TenantContext;
@@ -146,7 +148,12 @@ class CreditNoteService
             $baseTax = $fullyCredited ? $baseTaxLeft : min(round($taxTotal * $rate, 2), $baseTaxLeft);
             $reversedBase = round($baseSubtotal + $baseTax, 2);
 
-            $receivableBase = $this->isRevalued($invoice) ? round($total * $invoice->bookedExchangeRate(), 2) : $reversedBase;
+            $receivableBase = match (true) {
+                ! $this->isRevalued($invoice) => $reversedBase,
+                // Rounding each piece at the revalued rate could strand a cent.
+                $fullyCredited => $this->carriedReceivable($invoice),
+                default => round($total * $invoice->bookedExchangeRate(), 2),
+            };
             $fxDiff = round($receivableBase - $reversedBase, 2);
 
             if ($fxDiff !== 0.0 && ! $data->fxGainLossAccountId) {
@@ -214,6 +221,21 @@ class CreditNoteService
             createdBy: auth()->id(),
             lines: $journalLines,
         ));
+    }
+
+    /**
+     * What the ledger still holds in the receivable for an unpaid invoice:
+     * what sending and revaluing it posted, less earlier credit notes.
+     */
+    private function carriedReceivable(Invoice $invoice): float
+    {
+        $posted = $this->journals->entriesForSource(JournalSourceType::Invoice, $invoice->id)
+            ->concat($this->journals->entriesForSource(JournalSourceType::Revaluation, $invoice->id))
+            ->flatMap(fn (JournalEntry $entry) => $entry->lines)
+            ->where('account_id', $invoice->receivable_account_id)
+            ->sum(fn (JournalLine $line) => (float) $line->debit - (float) $line->credit);
+
+        return round($posted - (float) $invoice->creditNotes->sum('base_total'), 2);
     }
 
     private function blockedReason(Invoice $invoice): ?string
