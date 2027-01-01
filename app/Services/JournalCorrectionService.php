@@ -65,7 +65,7 @@ class JournalCorrectionService
      */
     public function state(JournalEntry $entry): array
     {
-        $isManual = $entry->source_type === JournalSourceType::Manual;
+        $isManual = $this->isUserEntry($entry);
         $reversedById = $this->reversalOf($entry)?->id;
 
         return [
@@ -91,7 +91,7 @@ class JournalCorrectionService
         $entry = $this->journals->find($entryId)
             ?? throw (new ModelNotFoundException)->setModel(JournalEntry::class, $entryId);
 
-        if ($entry->source_type !== JournalSourceType::Manual) {
+        if (! $this->isUserEntry($entry)) {
             throw JournalReversalException::notManual();
         }
 
@@ -124,9 +124,18 @@ class JournalCorrectionService
         ];
     }
 
+    /**
+     * Entries a person wrote: typed, imported, or posted from their own
+     * recurring template. Others belong to a source document.
+     */
+    private function isUserEntry(JournalEntry $entry): bool
+    {
+        return in_array($entry->source_type, [JournalSourceType::Manual, JournalSourceType::Recurring], true);
+    }
+
     private function reversalProblem(JournalEntry $entry): ?JournalReversalException
     {
-        if ($entry->source_type !== JournalSourceType::Manual) {
+        if (! $this->isUserEntry($entry)) {
             return JournalReversalException::notManual();
         }
 

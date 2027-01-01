@@ -144,6 +144,15 @@ class JournalReversalTest extends TestCase
             ->where('correction.reversal_of_id', $original->id));
     }
 
+    public function test_a_recurring_entry_can_be_reversed(): void
+    {
+        $entry = $this->entry(JournalSourceType::Recurring);
+
+        $this->reverse($entry)->assertSessionHasNoErrors();
+
+        $this->assertSame(2, JournalEntry::count());
+    }
+
     public function test_an_entry_cannot_be_reversed_twice(): void
     {
         $original = $this->entry();
