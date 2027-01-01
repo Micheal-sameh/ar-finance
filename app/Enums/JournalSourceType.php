@@ -16,6 +16,7 @@ enum JournalSourceType: string
     case Donation = 'donation';
     case Treasury = 'treasury';
     case Reversal = 'reversal';
+    case Recurring = 'recurring';
 
     public function label(): string
     {
@@ -32,6 +33,7 @@ enum JournalSourceType: string
             self::Donation => 'Donation',
             self::Treasury => 'Treasury',
             self::Reversal => 'Reversal',
+            self::Recurring => 'Recurring',
         };
     }
 }
