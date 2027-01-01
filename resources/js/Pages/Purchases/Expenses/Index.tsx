@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Plus, Receipt } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
@@ -167,6 +168,8 @@ export default function ExpensesIndex({ expenses, filters, viewingAllTenants }: 
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={expenses} noun="expenses" />
             </Card>
         </>
     );

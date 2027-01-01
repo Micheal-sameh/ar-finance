@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Landmark, Pencil, Plus, Trash2 } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { AccountPicker } from '@/Components/finance/AccountPicker';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { ServiceField } from '@/Components/layout/ServiceField';
@@ -209,6 +210,8 @@ export default function BankAccountsIndex({ bankAccounts, filters, currencyOptio
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={bankAccounts} noun="bank accounts" />
             </Card>
 
             <Modal

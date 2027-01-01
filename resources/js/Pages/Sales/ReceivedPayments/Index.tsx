@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { HandCoins, Plus } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Button } from '@/Components/ui/Button';
@@ -137,6 +138,8 @@ export default function ReceivedPaymentsIndex({ receivedPayments, filters, viewi
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={receivedPayments} noun="payments" />
             </Card>
         </>
     );

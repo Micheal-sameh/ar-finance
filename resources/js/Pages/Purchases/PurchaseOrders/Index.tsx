@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ClipboardList, Plus } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
@@ -173,6 +174,8 @@ export default function PurchaseOrdersIndex({ purchaseOrders, filters, viewingAl
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={purchaseOrders} noun="purchase orders" />
             </Card>
         </>
     );

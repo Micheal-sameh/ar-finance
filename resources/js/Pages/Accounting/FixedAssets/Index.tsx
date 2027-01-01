@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Landmark, Plus, Zap } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Button } from '@/Components/ui/Button';
@@ -126,6 +127,8 @@ export default function FixedAssetsIndex({ fixedAssets, filters, viewingAllTenan
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={fixedAssets} noun="assets" />
             </Card>
         </>
     );

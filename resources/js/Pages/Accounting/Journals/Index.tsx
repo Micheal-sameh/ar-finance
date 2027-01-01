@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { BookOpen, Plus, Upload } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
@@ -202,26 +203,7 @@ export default function JournalsIndex({ entries, filters, authorOptions, viewing
                     </Table>
                 )}
 
-                {entries.total > 0 && (
-                    <div className="pagination">
-                        <span>
-                            Showing {(entries.current_page - 1) * entries.per_page + 1}–
-                            {Math.min(entries.current_page * entries.per_page, entries.total)} of {entries.total} entries
-                        </span>
-                        <div>
-                            {entries.links.map((link, index) => (
-                                <Link
-                                    key={index}
-                                    href={link.url ?? '#'}
-                                    preserveState
-                                    className={`${link.active ? 'active' : ''} ${link.url ? '' : 'disabled'}`}
-                                >
-                                    <span dangerouslySetInnerHTML={{ __html: link.label }} />
-                                </Link>
-                            ))}
-                        </div>
-                    </div>
-                )}
+                <Pagination page={entries} noun="entries" />
             </Card>
 
             <ImportModal

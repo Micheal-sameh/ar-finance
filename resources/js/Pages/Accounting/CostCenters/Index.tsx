@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { CostCenterPicker } from '@/Components/finance/CostCenterPicker';
 import { Icon } from '@/Components/layout/Icon';
 import { PageHeader } from '@/Components/layout/PageHeader';
@@ -282,6 +283,8 @@ export default function CostCentersIndex({ costCenters, summary, filters, viewin
                     })}
                 </div>
             )}
+
+            <Pagination page={costCenters} noun="centers" />
 
             <Modal
                 open={modalOpen}

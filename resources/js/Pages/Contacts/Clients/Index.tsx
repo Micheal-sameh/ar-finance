@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { ServiceField } from '@/Components/layout/ServiceField';
 import { Button } from '@/Components/ui/Button';
@@ -219,6 +220,8 @@ export default function ClientsIndex({ clients, filters, currencyOptions, viewin
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={clients} noun="clients" />
             </Card>
 
             <Modal

@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Landmark, Plus } from 'lucide-react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
@@ -138,6 +139,8 @@ export default function PayrollRunsIndex({ payrollRuns, filters, viewingAllTenan
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={payrollRuns} noun="payroll runs" />
             </Card>
         </>
     );

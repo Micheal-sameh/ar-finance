@@ -1,6 +1,7 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Pencil, Plus, ShieldCheck, UserCog } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
 import { Button } from '@/Components/ui/Button';
@@ -361,6 +362,8 @@ export default function UsersIndex({ users, filters, canManage, canAssignTenant,
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={users} noun="users" />
             </Card>
 
             <Modal

@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { CalendarClock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { AccountPicker } from '@/Components/finance/AccountPicker';
 import { CostCenterPicker } from '@/Components/finance/CostCenterPicker';
 import { PageHeader } from '@/Components/layout/PageHeader';
@@ -232,6 +233,8 @@ export default function BookableItemsIndex({ items, bookingTypeOptions, filters,
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={items} noun="items" />
             </Card>
 
             <Modal

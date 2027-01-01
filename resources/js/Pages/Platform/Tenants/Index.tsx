@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Building2, HeartHandshake, LogIn, Pencil, Plus, type LucideIcon } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
 import { Button } from '@/Components/ui/Button';
@@ -215,6 +216,8 @@ export default function TenantsIndex({ tenants, moduleOptions }: Props) {
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={tenants} noun="services" />
             </Card>
 
             <Modal

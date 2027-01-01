@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Plus, ReceiptText, Wallet } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { AccountPicker } from '@/Components/finance/AccountPicker';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
@@ -237,6 +238,8 @@ export default function BillsIndex({ bills, filters, viewingAllTenants }: Props)
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={bills} noun="bills" />
             </Card>
             <Modal
                 open={payOpen}

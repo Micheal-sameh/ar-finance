@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Pencil, Plus, Trash2, Users2 } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { ServiceField } from '@/Components/layout/ServiceField';
@@ -168,6 +169,8 @@ export default function EmployeesIndex({ employees, filters, viewingAllTenants }
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={employees} noun="employees" />
             </Card>
 
             <Modal

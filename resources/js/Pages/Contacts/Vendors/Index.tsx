@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Pencil, Plus, Trash2, Truck } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { Pagination } from '@/Components/ui/Pagination';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { ServiceField } from '@/Components/layout/ServiceField';
 import { Button } from '@/Components/ui/Button';
@@ -176,6 +177,8 @@ export default function VendorsIndex({ vendors, filters, viewingAllTenants }: Pr
                         </tbody>
                     </Table>
                 )}
+
+                <Pagination page={vendors} noun="vendors" />
             </Card>
 
             <Modal
