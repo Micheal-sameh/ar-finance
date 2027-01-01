@@ -62,6 +62,11 @@ class Invoice extends Model
         return $this->hasMany(InvoiceLine::class);
     }
 
+    public function creditNotes(): HasMany
+    {
+        return $this->hasMany(CreditNote::class);
+    }
+
     public function subtotal(): float
     {
         return round($this->lines->sum(fn (InvoiceLine $line) => $line->subtotal()), 2);
@@ -80,6 +85,20 @@ class Invoice extends Model
     public function total(): float
     {
         return round($this->subtotal() + $this->totalTax(), 2);
+    }
+
+    public function creditedTotal(): float
+    {
+        return round((float) $this->creditNotes->sum(fn (CreditNote $note) => (float) $note->total), 2);
+    }
+
+    /**
+     * The total less credit notes — what is owed while the invoice is
+     * outstanding (payment is always in full, see InvoiceService).
+     */
+    public function netTotal(): float
+    {
+        return round($this->total() - $this->creditedTotal(), 2);
     }
 
     /**

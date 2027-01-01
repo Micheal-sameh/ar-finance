@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Repositories\Contracts\BankAccountRepositoryInterface;
 use App\Repositories\Contracts\BillRepositoryInterface;
 use App\Repositories\Contracts\CostCenterRepositoryInterface;
+use App\Repositories\Contracts\CreditNoteRepositoryInterface;
 use App\Repositories\Contracts\FixedAssetRepositoryInterface;
 use App\Repositories\Contracts\InvoiceRepositoryInterface;
 use App\Repositories\Contracts\JournalRepositoryInterface;
@@ -38,6 +39,7 @@ class ReportService
         private readonly JournalRepositoryInterface $journals,
         private readonly CostCenterRepositoryInterface $costCenters,
         private readonly InvoiceRepositoryInterface $invoices,
+        private readonly CreditNoteRepositoryInterface $creditNotes,
         private readonly BillRepositoryInterface $bills,
         private readonly BankAccountRepositoryInterface $bankAccounts,
         private readonly FixedAssetRepositoryInterface $fixedAssets,
@@ -1137,9 +1139,9 @@ class ReportService
     }
 
     /**
-     * Output VAT (from sent/paid invoices) less input VAT (from
-     * approved/paid bills) for a period — net VAT payable to the
-     * authority.
+     * Output VAT (from posted invoices, less credit notes dated in the
+     * period) less input VAT (from approved/paid bills) — net VAT payable to
+     * the authority.
      *
      * Unlike every other report here, this reads invoice_lines/bill_lines
      * directly rather than scanning journal_lines for a designated "tax"
@@ -1165,6 +1167,10 @@ class ReportService
 
         $salesSubtotal = round($invoices->sum(fn ($invoice) => $invoice->subtotal() * (float) $invoice->exchange_rate), 2);
         $outputVat = round($invoices->sum(fn ($invoice) => $invoice->totalTax() * (float) $invoice->exchange_rate), 2);
+
+        $creditNotes = $this->creditNotes->issuedBetween($from, $to);
+        $salesSubtotal = round($salesSubtotal - (float) $creditNotes->sum('base_subtotal'), 2);
+        $outputVat = round($outputVat - (float) $creditNotes->sum('base_tax'), 2);
 
         $purchasesSubtotal = round($bills->sum(fn ($bill) => $bill->subtotal()), 2);
         $inputVat = round($bills->sum(fn ($bill) => $bill->totalTax()), 2);
@@ -1207,7 +1213,7 @@ class ReportService
             fn ($invoice) => $invoice->client_id,
             fn ($invoice) => $invoice->client->name,
             fn ($invoice) => $invoice->due_date->toDateString(),
-            fn ($invoice) => round($invoice->total() * $invoice->bookedExchangeRate(), 2),
+            fn ($invoice) => round($invoice->netTotal() * $invoice->bookedExchangeRate(), 2),
         );
     }
 

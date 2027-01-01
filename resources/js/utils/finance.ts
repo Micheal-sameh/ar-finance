@@ -1,5 +1,5 @@
 import type { Variant } from '@/theme';
-import type { Bill, BillStatus, ExpenseStatus, InvoiceStatus } from '@/types/finance';
+import type { Bill, BillStatus, ExpenseStatus, Invoice, InvoiceStatus, QuotationStatus } from '@/types/finance';
 
 export function invoiceStatusVariant(status: InvoiceStatus): Variant {
     return {
@@ -8,7 +8,25 @@ export function invoiceStatusVariant(status: InvoiceStatus): Variant {
         paid: 'success',
         overdue: 'danger',
         void: 'neutral',
+        credited: 'neutral',
     }[status] as Variant;
+}
+
+export function quotationStatusLabel(status: QuotationStatus): string {
+    return { draft: 'Draft', sent: 'Sent', accepted: 'Accepted', declined: 'Declined', converted: 'Converted' }[status];
+}
+
+export function quotationStatusVariant(status: QuotationStatus): Variant {
+    return { draft: 'neutral', sent: 'info', accepted: 'success', declined: 'danger', converted: 'neutral' }[status] as Variant;
+}
+
+export function formatMoney(value: number, currency: string): string {
+    return `${currency} ${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+/** What credit notes have taken off an invoice. */
+export function invoiceCreditedTotal(invoice: Invoice): number {
+    return (invoice.credit_notes ?? []).reduce((sum, note) => sum + parseFloat(note.total), 0);
 }
 
 export function expenseStatusVariant(status: ExpenseStatus): Variant {

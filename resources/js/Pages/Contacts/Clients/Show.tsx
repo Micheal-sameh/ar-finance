@@ -7,12 +7,13 @@ import { Button } from '@/Components/ui/Button';
 import { Card } from '@/Components/ui/Card';
 import { EmptyState } from '@/Components/ui/EmptyState';
 import { Table } from '@/Components/ui/Table';
-import type { Client, Invoice } from '@/types/finance';
+import type { Client, CreditNote, Invoice } from '@/types/finance';
 import { formatDate, formatDateTime, invoiceStatusVariant } from '@/utils/finance';
 
 interface Summary {
     invoice_count: number;
     total_invoiced: number;
+    total_credited: number;
     total_paid: number;
     outstanding: number;
 }
@@ -21,6 +22,7 @@ interface Props {
     client: Client;
     invoices: Invoice[];
     summary: Summary;
+    creditNotes: CreditNote[];
 }
 
 function invoiceTotal(invoice: Invoice): number {
@@ -41,7 +43,7 @@ function StatTile({ label, value, currency }: { label: string; value: number; cu
     );
 }
 
-export default function ClientsShow({ client, invoices, summary }: Props) {
+export default function ClientsShow({ client, invoices, summary, creditNotes }: Props) {
     return (
         <>
             <Head title={client.name} />
@@ -86,6 +88,7 @@ export default function ClientsShow({ client, invoices, summary }: Props) {
                     <StatTile label="Total invoiced" value={summary.total_invoiced} currency={client.currency} />
                     <StatTile label="Total paid" value={summary.total_paid} currency={client.currency} />
                     <StatTile label="Outstanding" value={summary.outstanding} currency={client.currency} />
+                    {summary.total_credited > 0 && <StatTile label="Credited" value={summary.total_credited} currency={client.currency} />}
                 </div>
             </Card>
 
@@ -125,6 +128,31 @@ export default function ClientsShow({ client, invoices, summary }: Props) {
                     </Table>
                 )}
             </Card>
+
+            {creditNotes.length > 0 && (
+                <Card padded={false} className="mt-3">
+                    <Table>
+                        <Table.Head>
+                            <Table.HeadCell className="ps-3">Credit note</Table.HeadCell>
+                            <Table.HeadCell>Date</Table.HeadCell>
+                            <Table.HeadCell>Invoice</Table.HeadCell>
+                            <Table.HeadCell className="text-end pe-3">Amount</Table.HeadCell>
+                        </Table.Head>
+                        <tbody>
+                            {creditNotes.map((note) => (
+                                <Table.Row key={note.id} style={{ cursor: 'pointer' }} onClick={() => router.get(route('credit-notes.show', note.id))}>
+                                    <Table.Cell className="ps-3">{note.credit_note_number}</Table.Cell>
+                                    <Table.Cell>{formatDate(note.issue_date)}</Table.Cell>
+                                    <Table.Cell>{note.invoice?.invoice_number}</Table.Cell>
+                                    <Table.Cell className="text-end pe-3">
+                                        <MoneyDisplay amount={note.total} currency={note.currency} />
+                                    </Table.Cell>
+                                </Table.Row>
+                            ))}
+                        </tbody>
+                    </Table>
+                </Card>
+            )}
         </>
     );
 }

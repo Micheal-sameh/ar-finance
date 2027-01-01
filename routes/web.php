@@ -8,6 +8,7 @@ use App\Http\Controllers\BillController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\CostCenterController;
+use App\Http\Controllers\CreditNoteController;
 use App\Http\Controllers\CurrencyRevaluationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DevComponentsController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\Platform\SwitchTenantController;
 use App\Http\Controllers\Platform\TenantController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PurchaseOrderController;
+use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\ReceiptBookController as TenantReceiptBookController;
 use App\Http\Controllers\ReceivedPaymentController;
 use App\Http\Controllers\ReportController;
@@ -137,6 +139,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('vendors', [VendorController::class, 'index'])->name('vendors.index');
     Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('received-payments', [ReceivedPaymentController::class, 'index'])->name('received-payments.index');
+    Route::get('credit-notes', [CreditNoteController::class, 'index'])->name('credit-notes.index');
+    Route::get('quotations', [QuotationController::class, 'index'])->name('quotations.index');
     Route::get('expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     Route::get('purchase-orders', [PurchaseOrderController::class, 'index'])->name('purchase-orders.index');
     Route::get('bills', [BillController::class, 'index'])->name('bills.index');
@@ -188,6 +192,18 @@ Route::middleware(['auth', 'active', 'tenant', 'throttle:240,1'])->group(functio
     Route::post('invoices/{invoice}/payment', [InvoiceController::class, 'recordPayment'])->name('invoices.record-payment');
     Route::post('invoices/{invoice}/void', [InvoiceController::class, 'void'])->name('invoices.void');
     Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
+
+    Route::get('invoices/{invoice}/credit-notes/create', [CreditNoteController::class, 'create'])->name('invoices.credit-notes.create');
+    Route::post('invoices/{invoice}/credit-notes', [CreditNoteController::class, 'store'])->name('invoices.credit-notes.store');
+    Route::get('credit-notes/{creditNote}', [CreditNoteController::class, 'show'])->name('credit-notes.show');
+    Route::get('credit-notes/{creditNote}/pdf', [CreditNoteController::class, 'pdf'])->name('credit-notes.pdf');
+
+    Route::resource('quotations', QuotationController::class)->only(['create', 'store', 'show', 'edit', 'update']);
+    Route::post('quotations/{quotation}/send', [QuotationController::class, 'send'])->name('quotations.send');
+    Route::post('quotations/{quotation}/accept', [QuotationController::class, 'accept'])->name('quotations.accept');
+    Route::post('quotations/{quotation}/decline', [QuotationController::class, 'decline'])->name('quotations.decline');
+    Route::post('quotations/{quotation}/convert', [QuotationController::class, 'convert'])->name('quotations.convert');
+    Route::get('quotations/{quotation}/pdf', [QuotationController::class, 'pdf'])->name('quotations.pdf');
 
     Route::resource('received-payments', ReceivedPaymentController::class)->only(['create', 'store']);
 

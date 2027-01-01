@@ -33,6 +33,7 @@ interface Props {
 
 const SOURCE_TYPES = [
     { value: 'invoice', label: 'Invoice' },
+    { value: 'credit_note', label: 'Credit Note' },
     { value: 'received_payment', label: 'Received Payment' },
     { value: 'booking', label: 'Booking' },
     { value: 'donation', label: 'Donation' },

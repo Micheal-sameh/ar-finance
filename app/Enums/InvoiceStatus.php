@@ -9,6 +9,8 @@ enum InvoiceStatus: string
     case Paid = 'paid';
     case Overdue = 'overdue';
     case Void = 'void';
+    /** Credit notes cover the whole invoice: posted, but nothing is owed. */
+    case Credited = 'credited';
 
     public function isEditable(): bool
     {
@@ -28,6 +30,7 @@ enum InvoiceStatus: string
             self::Paid => 'Paid',
             self::Overdue => 'Overdue',
             self::Void => 'Void',
+            self::Credited => 'Credited',
         };
     }
 }

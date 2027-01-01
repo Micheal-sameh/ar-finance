@@ -71,6 +71,7 @@ class ClientController extends Controller
             'client' => $client,
             'invoices' => $invoices,
             'summary' => $this->clients->summarize($invoices),
+            'creditNotes' => $this->clients->creditNoteHistory($client),
         ]);
     }
 

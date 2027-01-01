@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Vault, Gauge, HeartHandshake, Target, HandCoins, Boxes, BookOpen, BookText, Building2, Calendar, CircleDollarSign, ClipboardList, FileText, Globe, LandmarkIcon, ListTree, LayoutDashboard, PiggyBank, Receipt, ReceiptText, Percent, RefreshCw, Scale, ShieldCheck, Tags, TrendingUp, Truck, Undo2, Users, Users2, Waves, Workflow } from 'lucide-react';
+import { FileMinus, FileQuestion, ArrowLeftRight, Vault, Gauge, HeartHandshake, Target, HandCoins, Boxes, BookOpen, BookText, Building2, Calendar, CircleDollarSign, ClipboardList, FileText, Globe, LandmarkIcon, ListTree, LayoutDashboard, PiggyBank, Receipt, ReceiptText, Percent, RefreshCw, Scale, ShieldCheck, Tags, TrendingUp, Truck, Undo2, Users, Users2, Waves, Workflow } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface NavConfigItem {
@@ -32,7 +32,9 @@ export const navConfig: NavConfigGroup[] = [
     {
         label: 'Transactions',
         items: [
+            { label: 'Quotations', routeName: 'quotations.index', icon: FileQuestion, permission: 'invoices.view' },
             { label: 'Invoices', routeName: 'invoices.index', icon: FileText, permission: 'invoices.view' },
+            { label: 'Credit Notes', routeName: 'credit-notes.index', icon: FileMinus, permission: 'invoices.view' },
             { label: 'Received Payments', routeName: 'received-payments.index', icon: HandCoins, permission: 'invoices.view' },
             { label: 'Expenses', routeName: 'expenses.index', icon: Receipt, permission: 'expenses.view' },
             { label: 'Purchase Orders', routeName: 'purchase-orders.index', icon: ClipboardList, permission: 'purchase_orders.view' },
@@ -131,7 +133,9 @@ export const navConfig: NavConfigGroup[] = [
             { label: 'General Ledger', routeName: 'reports.general-ledger', icon: BookText },
             { label: 'P&C Centers', routeName: 'cost-centers.index', icon: PiggyBank },
             { label: 'Fixed Assets', routeName: 'fixed-assets.index', icon: Boxes },
+            { label: 'Quotations', routeName: 'quotations.index', icon: FileQuestion },
             { label: 'Invoices', routeName: 'invoices.index', icon: FileText },
+            { label: 'Credit Notes', routeName: 'credit-notes.index', icon: FileMinus },
             { label: 'Received Payments', routeName: 'received-payments.index', icon: HandCoins },
             { label: 'Expenses', routeName: 'expenses.index', icon: Receipt },
             { label: 'Bills', routeName: 'bills.index', icon: ReceiptText },
