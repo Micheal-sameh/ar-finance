@@ -170,6 +170,7 @@ Route::middleware(['auth', 'active', 'tenant', 'throttle:240,1'])->group(functio
     Route::post('journals/import', [JournalImportController::class, 'store'])->name('journals.import');
     Route::get('journals/import/{journalImport}', [JournalImportController::class, 'show'])->whereNumber('journalImport')->name('journals.import.show');
     Route::post('journals/import/{journalImport}/confirm', [JournalImportController::class, 'confirm'])->whereNumber('journalImport')->name('journals.import.confirm');
+    Route::post('journals/{journal}/reverse', [JournalEntryController::class, 'reverse'])->name('journals.reverse');
     Route::resource('journals', JournalEntryController::class)->only(['create', 'store', 'show']);
 
     Route::get('cost-centers/options', [CostCenterController::class, 'options'])->name('cost-centers.options');

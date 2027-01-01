@@ -15,6 +15,7 @@ enum JournalSourceType: string
     case ReceivedPayment = 'received_payment';
     case Donation = 'donation';
     case Treasury = 'treasury';
+    case Reversal = 'reversal';
 
     public function label(): string
     {
@@ -30,6 +31,7 @@ enum JournalSourceType: string
             self::ReceivedPayment => 'Received Payment',
             self::Donation => 'Donation',
             self::Treasury => 'Treasury',
+            self::Reversal => 'Reversal',
         };
     }
 }

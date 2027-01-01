@@ -20,7 +20,17 @@ function errorSummary(errors: Record<string, string>): string[] {
     });
 }
 
-export default function JournalsCreate({ baseCurrency }: { baseCurrency: string }) {
+/** An earlier entry's contents, filled into the form to post a corrected version. */
+interface CopiedEntry {
+    entry_id: number;
+    description: string;
+    reference: string;
+    receipt_number: string;
+    has_blank_amounts: boolean;
+    lines: JournalLineInput[];
+}
+
+export default function JournalsCreate({ baseCurrency, copy }: { baseCurrency: string; copy: CopiedEntry | null }) {
     const summaryRef = useRef<HTMLDivElement>(null);
     const form = useForm<{
         date: string;
@@ -30,10 +40,10 @@ export default function JournalsCreate({ baseCurrency }: { baseCurrency: string 
         lines: JournalLineInput[];
     }>({
         date: new Date().toISOString().slice(0, 10),
-        description: '',
-        reference: '',
-        receipt_number: '',
-        lines: [emptyJournalLine(), emptyJournalLine()],
+        description: copy?.description ?? '',
+        reference: copy?.reference ?? '',
+        receipt_number: copy?.receipt_number ?? '',
+        lines: copy?.lines ?? [emptyJournalLine(), emptyJournalLine()],
     });
 
     const { accounts } = useAccounts();
@@ -84,6 +94,13 @@ export default function JournalsCreate({ baseCurrency }: { baseCurrency: string 
             <Head title="New Journal Entry" />
 
             <PageHeader title="New journal entry" subtitle="Record a manual debit and credit entry. Manual entries post directly to the general ledger." />
+
+            {copy && (
+                <p className="mb-3" style={{ fontSize: '13px', color: 'var(--af-label)' }}>
+                    Copied from entry #{copy.entry_id}. Posting adds a new entry and leaves #{copy.entry_id} as it is, so reverse it too if this one replaces it.
+                    {copy.has_blank_amounts && ' Some amounts were left blank because their account now uses another currency.'}
+                </p>
+            )}
 
             {Object.keys(form.errors).length > 0 && (
                 <div ref={summaryRef} role="alert" className="mb-3" style={{ color: 'var(--af-danger)', fontSize: '13px', border: '1px solid var(--af-danger)', borderRadius: 'var(--af-radius-sm)', padding: '10px 14px' }}>

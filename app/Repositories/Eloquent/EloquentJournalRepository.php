@@ -65,6 +65,11 @@ class EloquentJournalRepository implements JournalRepositoryInterface
         return JournalEntry::query()->with(['createdBy', 'lines.account', 'lines.costCenter'])->find($id);
     }
 
+    public function hasBankMatchedLines(int $entryId): bool
+    {
+        return JournalLine::query()->where('journal_entry_id', $entryId)->whereHas('matchedByBankTransaction')->exists();
+    }
+
     public function create(array $attributes, array $lines): JournalEntry
     {
         $entry = JournalEntry::create($attributes);
