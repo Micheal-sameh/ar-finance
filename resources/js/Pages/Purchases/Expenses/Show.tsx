@@ -1,21 +1,23 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { AccountPicker } from '@/Components/finance/AccountPicker';
+import { Attachments } from '@/Components/finance/Attachments';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
 import { Button } from '@/Components/ui/Button';
 import { Card } from '@/Components/ui/Card';
 import { useConfirm } from '@/Components/ui/ConfirmProvider';
-import type { Expense } from '@/types/finance';
+import type { AttachmentPanel, Expense } from '@/types/finance';
 import { expenseStatusVariant, formatDate, formatDateTime } from '@/utils/finance';
 import { InfoTip } from '@/Components/ui/InfoTip';
 
 interface Props {
     expense: Expense;
+    attachments: AttachmentPanel;
 }
 
-export default function ExpensesShow({ expense }: Props) {
+export default function ExpensesShow({ expense, attachments }: Props) {
     const confirm = useConfirm();
     const [showPaymentForm, setShowPaymentForm] = useState(false);
     const paymentForm = useForm({ payment_account_id: null as number | null });
@@ -94,6 +96,8 @@ export default function ExpensesShow({ expense }: Props) {
                     </div>
                 </div>
             </Card>
+
+            <Attachments attachments={attachments} uploadUrl={route('expenses.attachments.store', expense.id)} />
         </>
     );
 }

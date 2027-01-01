@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ExportsExcel;
 use App\Http\Requests\Expenses\MarkExpensePaidRequest;
 use App\Http\Requests\Expenses\StoreExpenseRequest;
 use App\Models\Expense;
+use App\Services\AttachmentService;
 use App\Services\ExpenseService;
 use App\Services\GlMappingService;
 use App\Services\VendorService;
@@ -75,12 +76,13 @@ class ExpenseController extends Controller
         ]);
     }
 
-    public function show(Expense $expense): Response
+    public function show(Expense $expense, AttachmentService $attachments): Response
     {
         $this->authorize('view', $expense);
 
         return Inertia::render('Purchases/Expenses/Show', [
             'expense' => $this->expenses->find($expense->id),
+            'attachments' => $attachments->panel($expense),
         ]);
     }
 

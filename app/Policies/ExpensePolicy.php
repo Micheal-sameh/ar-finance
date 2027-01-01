@@ -26,4 +26,9 @@ class ExpensePolicy
     {
         return $user->can('expenses.manage');
     }
+
+    public function attach(User $user, Expense $expense): bool
+    {
+        return $user->can('expenses.create') || $user->can('expenses.manage');
+    }
 }

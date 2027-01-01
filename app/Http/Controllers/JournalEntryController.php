@@ -10,6 +10,7 @@ use App\Http\Requests\Journals\ReverseJournalEntryRequest;
 use App\Http\Requests\Journals\StoreJournalEntryRequest;
 use App\Models\JournalEntry;
 use App\Models\User;
+use App\Services\AttachmentService;
 use App\Services\ExchangeRateService;
 use App\Services\JournalCorrectionService;
 use App\Services\JournalImportService;
@@ -115,13 +116,14 @@ class JournalEntryController extends Controller
         return response()->json(['rate' => $rates->rateFor($data['currency'], $data['date'])]);
     }
 
-    public function show(JournalEntry $journal, JournalCorrectionService $corrections): Response
+    public function show(JournalEntry $journal, JournalCorrectionService $corrections, AttachmentService $attachments): Response
     {
         $this->authorize('view', $journal);
 
         return Inertia::render('Accounting/Journals/Show', [
             'entry' => $this->journals->find($journal->id),
             'correction' => $corrections->state($journal),
+            'attachments' => $attachments->panel($journal),
         ]);
     }
 

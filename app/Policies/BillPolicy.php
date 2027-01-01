@@ -26,4 +26,9 @@ class BillPolicy
     {
         return $user->can('bills.manage');
     }
+
+    public function attach(User $user, Bill $bill): bool
+    {
+        return $user->can('bills.create') || $user->can('bills.manage');
+    }
 }
