@@ -51,7 +51,9 @@
             <th>Description</th>
             <th class="text-end">Qty</th>
             <th class="text-end">Unit price</th>
-            <th class="text-end">Tax %</th>
+            @if ($quotation->totalTax() > 0)
+                <th class="text-end">Tax %</th>
+            @endif
             <th class="text-end">Total</th>
         </tr>
         </thead>
@@ -61,7 +63,9 @@
                 <td>{{ $line->description }}</td>
                 <td class="text-end">{{ number_format((float) $line->quantity, 2) }}</td>
                 <td class="text-end">{{ number_format((float) $line->unit_price, 2) }}</td>
-                <td class="text-end">{{ number_format((float) $line->tax_rate, 2) }}%</td>
+                @if ($quotation->totalTax() > 0)
+                    <td class="text-end">{{ number_format((float) $line->tax_rate, 2) }}%</td>
+                @endif
                 <td class="text-end">{{ number_format($line->lineTotal(), 2) }}</td>
             </tr>
         @endforeach
@@ -73,10 +77,12 @@
             <td class="text-end" style="width: 80%;">Subtotal</td>
             <td class="text-end">{{ number_format($quotation->subtotal(), 2) }} {{ $quotation->currency }}</td>
         </tr>
-        <tr>
-            <td class="text-end">Tax</td>
-            <td class="text-end">{{ number_format($quotation->totalTax(), 2) }} {{ $quotation->currency }}</td>
-        </tr>
+        @if ($quotation->totalTax() > 0)
+            <tr>
+                <td class="text-end">Tax</td>
+                <td class="text-end">{{ number_format($quotation->totalTax(), 2) }} {{ $quotation->currency }}</td>
+            </tr>
+        @endif
         <tr class="grand">
             <td class="text-end">Total</td>
             <td class="text-end">{{ number_format($quotation->total(), 2) }} {{ $quotation->currency }}</td>

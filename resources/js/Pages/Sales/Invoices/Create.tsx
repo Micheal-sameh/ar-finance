@@ -1,3 +1,4 @@
+import { showsTax } from '@/utils/tax';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 import { AccountPicker } from '@/Components/finance/AccountPicker';
@@ -214,10 +215,12 @@ export default function InvoicesCreate({ clients, baseCurrency, currencyOptions,
                                 <span>Subtotal</span>
                                 <span className="money">{formatMoney(subtotal, form.data.currency)}</span>
                             </div>
-                            <div>
-                                <span>Tax</span>
-                                <span className="money">{formatMoney(tax, form.data.currency)}</span>
-                            </div>
+                            {showsTax(form.data.lines) && (
+                                <div>
+                                    <span>Tax</span>
+                                    <span className="money">{formatMoney(tax, form.data.currency)}</span>
+                                </div>
+                            )}
                             <div className="total">
                                 <span>Total</span>
                                 <span className="money">{formatMoney(total, form.data.currency)}</span>

@@ -1,3 +1,4 @@
+import { showsTax } from '@/utils/tax';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/Components/ui/Button';
 import { AccountPicker } from './AccountPicker';
@@ -51,6 +52,7 @@ export function LineItemEditor({ lines, onChange, accountLabel = 'Account', curr
         onChange(lines.filter((_, i) => i !== index));
     }
 
+    const withTax = showTax && showsTax(lines);
     const total = lines.reduce((sum, line) => sum + lineItemTotal(line, showTax), 0);
 
     return (
@@ -59,7 +61,7 @@ export function LineItemEditor({ lines, onChange, accountLabel = 'Account', curr
                 <div style={{ flex: '2 1 0' }}>Description</div>
                 <div style={{ flex: '0 0 90px' }} className="text-end">Qty</div>
                 <div style={{ flex: '1 1 0' }} className="text-end">Unit price</div>
-                {showTax && <div style={{ flex: '0 0 90px' }} className="text-end">Tax %</div>}
+                {withTax && <div style={{ flex: '0 0 90px' }} className="text-end">Tax %</div>}
                 <div style={{ flex: '1.5 1 0' }} className="ps-2">{accountLabel}</div>
                 <div style={{ flex: '1 1 0' }} className="text-end">Total</div>
                 <div style={{ width: '36px' }} />
@@ -103,7 +105,7 @@ export function LineItemEditor({ lines, onChange, accountLabel = 'Account', curr
                             aria-label="Unit price"
                         />
                     </div>
-                    {showTax && (
+                    {withTax && (
                         <div style={{ flex: '0 0 90px' }}>
                             <input
                                 type="number"

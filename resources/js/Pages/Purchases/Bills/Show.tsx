@@ -1,3 +1,4 @@
+import { showsTax } from '@/utils/tax';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { AccountPicker } from '@/Components/finance/AccountPicker';
@@ -189,7 +190,7 @@ export default function BillsShow({ bill, attachments }: Props) {
                         <Table.HeadCell className="ps-3">Description</Table.HeadCell>
                         <Table.HeadCell className="text-end">Qty</Table.HeadCell>
                         <Table.HeadCell className="text-end">Unit price</Table.HeadCell>
-                        <Table.HeadCell className="text-end">Tax %</Table.HeadCell>
+                        {showsTax(bill.lines) && <Table.HeadCell className="text-end">Tax %</Table.HeadCell>}
                         <Table.HeadCell>Account</Table.HeadCell>
                         <Table.HeadCell className="text-end pe-3">Total</Table.HeadCell>
                     </Table.Head>
@@ -201,7 +202,7 @@ export default function BillsShow({ bill, attachments }: Props) {
                                 <Table.Cell className="text-end" label="Unit price">
                                     <MoneyDisplay amount={line.unit_price} />
                                 </Table.Cell>
-                                <Table.Cell className="text-end" label="Tax %">{line.tax_rate}%</Table.Cell>
+                                {showsTax(bill.lines) && <Table.Cell className="text-end" label="Tax %">{line.tax_rate}%</Table.Cell>}
                                 <Table.Cell label="Account">{line.account ? `${line.account.code} · ${line.account.name}` : '—'}</Table.Cell>
                                 <Table.Cell className="text-end pe-3" label="Total">
                                     <MoneyDisplay amount={lineTotal(line)} />

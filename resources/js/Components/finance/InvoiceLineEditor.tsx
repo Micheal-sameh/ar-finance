@@ -1,3 +1,4 @@
+import { showsTax } from '@/utils/tax';
 import { Icon } from '@/Components/layout/Icon';
 import { AccountPicker } from './AccountPicker';
 
@@ -39,6 +40,9 @@ export interface InvoiceLineEditorProps {
  * shown here so the user sees the tax-inclusive total they're invoicing.
  */
 export function InvoiceLineEditor({ lines, onChange, currency = 'EGP', errors = {}, defaultAccountId = null }: InvoiceLineEditorProps) {
+    const withTax = showsTax(lines);
+    const grid = withTax ? '' : ' no-tax';
+
     function updateLine(index: number, patch: Partial<InvoiceLineInput>) {
         onChange(lines.map((line, i) => (i === index ? { ...line, ...patch } : line)));
     }
@@ -53,17 +57,17 @@ export function InvoiceLineEditor({ lines, onChange, currency = 'EGP', errors = 
 
     return (
         <>
-            <div className="line-header">
+            <div className={`line-header${grid}`}>
                 <span>ITEM / DESCRIPTION</span>
                 <span>QTY</span>
                 <span>RATE</span>
-                <span>TAX %</span>
+                {withTax && <span>TAX %</span>}
                 <span>AMOUNT</span>
                 <span />
             </div>
 
             {lines.map((line, index) => (
-                <div className="line-row" key={index}>
+                <div className={`line-row${grid}`} key={index}>
                     <div>
                         <input
                             type="text"
@@ -101,16 +105,18 @@ export function InvoiceLineEditor({ lines, onChange, currency = 'EGP', errors = 
                         placeholder="0.00"
                         aria-label="Rate"
                     />
-                    <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        max="100"
-                        value={line.tax_rate}
-                        onChange={(e) => updateLine(index, { tax_rate: e.target.value })}
-                        placeholder="Tax %"
-                        aria-label="Tax rate"
-                    />
+                    {withTax && (
+                        <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            max="100"
+                            value={line.tax_rate}
+                            onChange={(e) => updateLine(index, { tax_rate: e.target.value })}
+                            placeholder="Tax %"
+                            aria-label="Tax rate"
+                        />
+                    )}
                     <strong>
                         {currency} {lineTotal(line).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </strong>

@@ -1,3 +1,4 @@
+import { showsTax } from '@/utils/tax';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { AccountPicker } from '@/Components/finance/AccountPicker';
@@ -205,7 +206,7 @@ export default function QuotationsShow({ quotation, baseCurrency, glDefaults }: 
                         <Table.HeadCell className="ps-3">Description</Table.HeadCell>
                         <Table.HeadCell className="text-end">Qty</Table.HeadCell>
                         <Table.HeadCell className="text-end">Unit price</Table.HeadCell>
-                        <Table.HeadCell className="text-end">Tax %</Table.HeadCell>
+                        {showsTax(quotation.lines) && <Table.HeadCell className="text-end">Tax %</Table.HeadCell>}
                         <Table.HeadCell className="text-end pe-3">Total</Table.HeadCell>
                     </Table.Head>
                     <tbody>
@@ -216,7 +217,7 @@ export default function QuotationsShow({ quotation, baseCurrency, glDefaults }: 
                                 <Table.Cell className="text-end" label="Unit price">
                                     <MoneyDisplay amount={line.unit_price} currency={quotation.currency} />
                                 </Table.Cell>
-                                <Table.Cell className="text-end" label="Tax %">{line.tax_rate}%</Table.Cell>
+                                {showsTax(quotation.lines) && <Table.Cell className="text-end" label="Tax %">{line.tax_rate}%</Table.Cell>}
                                 <Table.Cell className="text-end pe-3" label="Total">
                                     <MoneyDisplay amount={lineTotal(line)} currency={quotation.currency} />
                                 </Table.Cell>

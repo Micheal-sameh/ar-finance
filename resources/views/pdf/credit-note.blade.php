@@ -46,7 +46,9 @@
         <tr>
             <th>Description</th>
             <th class="text-end">Amount</th>
-            <th class="text-end">Tax %</th>
+            @if ((float) $creditNote->tax_total > 0)
+                <th class="text-end">Tax %</th>
+            @endif
             <th class="text-end">Total</th>
         </tr>
         </thead>
@@ -55,7 +57,9 @@
             <tr>
                 <td>{{ $line->description }}</td>
                 <td class="text-end">{{ number_format((float) $line->amount, 2) }}</td>
-                <td class="text-end">{{ number_format((float) $line->tax_rate, 2) }}%</td>
+                @if ((float) $creditNote->tax_total > 0)
+                    <td class="text-end">{{ number_format((float) $line->tax_rate, 2) }}%</td>
+                @endif
                 <td class="text-end">{{ number_format((float) $line->amount + (float) $line->tax_amount, 2) }}</td>
             </tr>
         @endforeach
@@ -67,10 +71,12 @@
             <td class="text-end" style="width: 80%;">Subtotal</td>
             <td class="text-end">{{ number_format((float) $creditNote->subtotal, 2) }} {{ $creditNote->currency }}</td>
         </tr>
-        <tr>
-            <td class="text-end">Tax</td>
-            <td class="text-end">{{ number_format((float) $creditNote->tax_total, 2) }} {{ $creditNote->currency }}</td>
-        </tr>
+        @if ((float) $creditNote->tax_total > 0)
+            <tr>
+                <td class="text-end">Tax</td>
+                <td class="text-end">{{ number_format((float) $creditNote->tax_total, 2) }} {{ $creditNote->currency }}</td>
+            </tr>
+        @endif
         <tr class="grand">
             <td class="text-end">Total credit</td>
             <td class="text-end">{{ number_format((float) $creditNote->total, 2) }} {{ $creditNote->currency }}</td>

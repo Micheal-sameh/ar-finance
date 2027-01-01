@@ -1,3 +1,4 @@
+import { showsTax } from '@/utils/tax';
 import { Head, Link } from '@inertiajs/react';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
@@ -40,7 +41,7 @@ export default function CreditNotesShow({ creditNote }: { creditNote: CreditNote
                     <Table.Head>
                         <Table.HeadCell className="ps-3">Description</Table.HeadCell>
                         <Table.HeadCell className="text-end">Amount</Table.HeadCell>
-                        <Table.HeadCell className="text-end">Tax %</Table.HeadCell>
+                        {showsTax((creditNote.lines ?? [])) && <Table.HeadCell className="text-end">Tax %</Table.HeadCell>}
                         <Table.HeadCell>Account</Table.HeadCell>
                         <Table.HeadCell className="text-end pe-3">Total</Table.HeadCell>
                     </Table.Head>
@@ -51,7 +52,7 @@ export default function CreditNotesShow({ creditNote }: { creditNote: CreditNote
                                 <Table.Cell className="text-end" label="Amount">
                                     <MoneyDisplay amount={line.amount} currency={creditNote.currency} />
                                 </Table.Cell>
-                                <Table.Cell className="text-end" label="Tax %">{line.tax_rate}%</Table.Cell>
+                                {showsTax((creditNote.lines ?? [])) && <Table.Cell className="text-end" label="Tax %">{line.tax_rate}%</Table.Cell>}
                                 <Table.Cell label="Account">{line.account ? `${line.account.code} · ${line.account.name}` : '—'}</Table.Cell>
                                 <Table.Cell className="text-end pe-3" label="Total">
                                     <MoneyDisplay amount={Number(line.amount) + Number(line.tax_amount)} currency={creditNote.currency} />
@@ -59,7 +60,7 @@ export default function CreditNotesShow({ creditNote }: { creditNote: CreditNote
                             </Table.Row>
                         ))}
                         <Table.Row style={{ fontWeight: 600 }}>
-                            <Table.Cell className="ps-3" colSpan={4}>
+                            <Table.Cell className="ps-3" colSpan={showsTax((creditNote.lines ?? [])) ? 4 : 3}>
                                 Total credit
                             </Table.Cell>
                             <Table.Cell className="text-end pe-3" label="Total credit">

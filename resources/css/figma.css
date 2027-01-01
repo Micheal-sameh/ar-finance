@@ -88,3 +88,5 @@ main{padding:27px 32px 48px;max-width:1600px;margin:0 auto}.page-header{display:
 .branch-menu button.selected,.branch-menu button.selected:hover{background:rgba(255,255,255,.16);color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--gold)}
 .branch-menu button.selected svg{color:#e4b75e}
 .branch-menu button+button{margin-top:2px}
+
+.line-header.no-tax,.line-row.no-tax{grid-template-columns:minmax(200px,2fr) 60px 110px 125px 25px}

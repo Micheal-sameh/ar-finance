@@ -1,3 +1,4 @@
+import { showsTax } from '@/utils/tax';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 import { AccountPicker } from '@/Components/finance/AccountPicker';
@@ -92,7 +93,7 @@ export default function CreditNotesCreate({ invoice, lines, blockedReason, needs
                                 <Input
                                     type="date"
                                     label="Date"
-                                    help="The credit is recorded in the ledger and the VAT return on this date. It can't be earlier than the invoice date."
+                                    help="The credit is recorded in the ledger on this date. It can't be earlier than the invoice date."
                                     value={form.data.issue_date}
                                     onChange={(e) => form.setData('issue_date', e.target.value)}
                                     error={errors.issue_date}
@@ -131,13 +132,13 @@ export default function CreditNotesCreate({ invoice, lines, blockedReason, needs
                         <Table cards>
                             <Table.Head>
                                 <Table.HeadCell className="ps-3">Invoice line</Table.HeadCell>
-                                <Table.HeadCell className="text-end">Invoiced (before tax)</Table.HeadCell>
+                                <Table.HeadCell className="text-end">{showsTax(lines) ? 'Invoiced (before tax)' : 'Invoiced'}</Table.HeadCell>
                                 <Table.HeadCell className="text-end">Left to credit</Table.HeadCell>
-                                <Table.HeadCell className="text-end">Tax %</Table.HeadCell>
+                                {showsTax(lines) && <Table.HeadCell className="text-end">Tax %</Table.HeadCell>}
                                 <Table.HeadCell className="pe-3">
-                                    Credit (before tax){' '}
+                                    {showsTax(lines) ? 'Credit (before tax)' : 'Credit'}{' '}
                                     <InfoTip>
-                                        How much of this line to take back, before tax. Tax is added at the line's own rate. Leave empty to keep the line as it is.
+                                        How much of this line to take back. Leave empty to keep the line as it is.
                                     </InfoTip>
                                 </Table.HeadCell>
                             </Table.Head>
@@ -151,7 +152,7 @@ export default function CreditNotesCreate({ invoice, lines, blockedReason, needs
                                         <Table.Cell className="text-end" label="Left to credit">
                                             <MoneyDisplay amount={line.remaining} currency={invoice.currency} />
                                         </Table.Cell>
-                                        <Table.Cell className="text-end" label="Tax %">{line.tax_rate}%</Table.Cell>
+                                        {showsTax(lines) && <Table.Cell className="text-end" label="Tax %">{line.tax_rate}%</Table.Cell>}
                                         <Table.Cell className="pe-3" label="Credit">
                                             <Input
                                                 type="number"

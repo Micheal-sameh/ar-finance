@@ -1,3 +1,4 @@
+import { SHOW_VAT } from '@/utils/tax';
 import { ArrowLeftRight, Vault, Gauge, HeartHandshake, Target, HandCoins, Boxes, BookOpen, BookText, Building2, Calendar, CircleDollarSign, ClipboardList, FileText, Globe, LandmarkIcon, ListTree, LayoutDashboard, Lock, PiggyBank, Receipt, ReceiptText, Percent, RefreshCw, Scale, ShieldCheck, Tags, TrendingUp, Truck, Undo2, Users, Users2, Waves, Workflow, Repeat, FileMinus, FileQuestion } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -95,7 +96,7 @@ export const navConfig: NavConfigGroup[] = [
             { label: 'Cash Flow', routeName: 'reports.cash-flow', icon: Waves, permission: 'accounts.view' },
             { label: 'Trial Balance', routeName: 'reports.trial-balance', icon: Scale, permission: 'accounts.view' },
             { label: 'General Ledger', routeName: 'reports.general-ledger', icon: BookText, permission: 'accounts.view' },
-            { label: 'VAT Return', routeName: 'reports.vat-return', icon: Percent, permission: 'accounts.view' },
+            ...(SHOW_VAT ? [{ label: 'VAT Return', routeName: 'reports.vat-return', icon: Percent, permission: 'accounts.view' }] : []),
             { label: 'AR/AP Aging', routeName: 'reports.aging', icon: CircleDollarSign, permission: 'accounts.view' },
         ],
     },
@@ -162,7 +163,7 @@ export const navConfig: NavConfigGroup[] = [
             { label: 'Balance Sheet', routeName: 'platform.reports.balance-sheet', icon: LandmarkIcon },
             { label: 'Cash Flow', routeName: 'platform.reports.cash-flow', icon: Waves },
             { label: 'Trial Balance', routeName: 'platform.reports.trial-balance', icon: Scale },
-            { label: 'VAT Return', routeName: 'platform.reports.vat-return', icon: Percent },
+            ...(SHOW_VAT ? [{ label: 'VAT Return', routeName: 'platform.reports.vat-return', icon: Percent }] : []),
             { label: 'AR/AP Aging', routeName: 'platform.reports.aging', icon: CircleDollarSign },
         ],
     },
