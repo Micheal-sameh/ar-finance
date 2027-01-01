@@ -30,7 +30,7 @@ class EloquentInvoiceRepository implements InvoiceRepositoryInterface
 
     public function find(int $id): ?Invoice
     {
-        return Invoice::query()->with(['client', 'lines.account', 'receivableAccount'])->find($id);
+        return Invoice::query()->with(['client', 'lines.account', 'receivableAccount', 'creditNotes'])->find($id);
     }
 
     public function create(array $attributes, array $lines): Invoice
@@ -60,7 +60,7 @@ class EloquentInvoiceRepository implements InvoiceRepositoryInterface
     {
         return Invoice::query()
             ->with('lines')
-            ->whereIn('status', ['sent', 'paid'])
+            ->whereIn('status', ['sent', 'overdue', 'paid', 'credited'])
             ->whereDate('issue_date', '>=', $from)
             ->whereDate('issue_date', '<=', $to)
             ->get();
@@ -69,7 +69,7 @@ class EloquentInvoiceRepository implements InvoiceRepositoryInterface
     public function outstanding(): Collection
     {
         return Invoice::query()
-            ->with(['client', 'lines', 'receivableAccount'])
+            ->with(['client', 'lines', 'receivableAccount', 'creditNotes'])
             ->whereIn('status', ['sent', 'overdue'])
             ->orderBy('issue_date')
             ->get();

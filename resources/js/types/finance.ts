@@ -1,6 +1,6 @@
 export type AccountType = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense';
 export type NormalBalance = 'debit' | 'credit';
-export type JournalSourceType = 'invoice' | 'expense' | 'payroll' | 'manual' | 'depreciation' | 'revaluation' | 'received_payment' | 'booking' | 'donation' | 'reversal';
+export type JournalSourceType = 'invoice' | 'expense' | 'payroll' | 'manual' | 'depreciation' | 'revaluation' | 'received_payment' | 'booking' | 'donation' | 'reversal' | 'recurring' | 'credit_note';
 
 export interface ReceiptBookFilters {
     search?: string | null;
@@ -168,7 +168,7 @@ export interface GeneralLedgerReport {
     ending_balance: number;
 }
 
-export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'void';
+export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'void' | 'credited';
 export type ExpenseStatus = 'pending' | 'approved' | 'paid';
 
 export interface Client {
@@ -217,6 +217,7 @@ export interface Invoice {
     tax_payable_account?: Account | null;
     paid_at: string | null;
     lines: InvoiceLine[];
+    credit_notes?: CreditNote[];
     tenant_id?: number;
     tenant_name?: string | null;
 }
@@ -739,4 +740,47 @@ export interface AttachmentFile {
 export interface AttachmentPanel {
     canManage: boolean;
     files: AttachmentFile[];
+}
+
+export interface CreditNoteLine {
+    id: number;
+    description: string;
+    amount: string;
+    tax_rate: string;
+    tax_amount: string;
+    account?: Account;
+}
+
+export interface CreditNote {
+    id: number;
+    invoice_id: number;
+    invoice?: { id: number; invoice_number: string };
+    client?: Client;
+    credit_note_number: string;
+    issue_date: string;
+    reason: string | null;
+    currency: string;
+    total: string;
+    lines?: CreditNoteLine[];
+    tenant_id?: number;
+    tenant_name?: string | null;
+}
+
+export type QuotationStatus = 'draft' | 'sent' | 'accepted' | 'declined' | 'converted';
+
+export interface Quotation {
+    id: number;
+    client_id: number;
+    client?: Client;
+    quotation_number: string;
+    issue_date: string;
+    valid_until: string | null;
+    status: QuotationStatus;
+    currency: string;
+    notes: string | null;
+    converted_invoice?: { id: number; invoice_number: string } | null;
+    lines: InvoiceLine[];
+    total?: number;
+    tenant_id?: number;
+    tenant_name?: string | null;
 }

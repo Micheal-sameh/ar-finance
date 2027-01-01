@@ -19,6 +19,7 @@ const TABS: { value: InvoiceStatus | ''; label: string }[] = [
     { value: 'paid', label: 'Paid' },
     { value: 'overdue', label: 'Overdue' },
     { value: 'void', label: 'Void' },
+    { value: 'credited', label: 'Credited' },
 ];
 
 const statusBadge: Record<InvoiceStatus, string> = {
@@ -27,6 +28,7 @@ const statusBadge: Record<InvoiceStatus, string> = {
     paid: 'success',
     overdue: 'error',
     void: 'neutral',
+    credited: 'neutral',
 };
 
 function invoiceTotal(invoice: Invoice): number {

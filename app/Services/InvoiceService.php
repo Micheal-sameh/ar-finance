@@ -163,10 +163,13 @@ class InvoiceService
                 throw new RuntimeException("Invoice {$invoice->invoice_number} is not awaiting payment.");
             }
 
+            // Credit notes lower what is left to pay; read them under the lock.
+            $invoice->load('creditNotes');
+
             $settlementExchangeRate ??= $invoice->bookedExchangeRate();
 
-            $bookedBase = round($invoice->total() * $invoice->bookedExchangeRate(), 2);
-            $settledBase = round($invoice->total() * $settlementExchangeRate, 2);
+            $bookedBase = round($invoice->netTotal() * $invoice->bookedExchangeRate(), 2);
+            $settledBase = round($invoice->netTotal() * $settlementExchangeRate, 2);
             $fxDiff = round($settledBase - $bookedBase, 2);
 
             if (abs($fxDiff) > 0.005 && ! $fxGainLossAccountId) {

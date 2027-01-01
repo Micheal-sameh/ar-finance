@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { AccountPicker } from '@/Components/finance/AccountPicker';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
@@ -11,7 +11,7 @@ import { ExportButton } from '@/Components/ui/ExportButton';
 import { Input } from '@/Components/ui/Input';
 import { Table } from '@/Components/ui/Table';
 import type { Invoice } from '@/types/finance';
-import { formatDate, formatDateTime, invoiceStatusVariant } from '@/utils/finance';
+import { formatDate, formatDateTime, invoiceCreditedTotal, invoiceStatusVariant } from '@/utils/finance';
 import { InfoTip } from '@/Components/ui/InfoTip';
 
 interface Props {
@@ -26,6 +26,9 @@ export default function InvoicesShow({ invoice }: Props) {
     const confirm = useConfirm();
     const [showPaymentForm, setShowPaymentForm] = useState(false);
     const total = invoice.lines.reduce((sum, line) => sum + lineTotal(line), 0);
+    const credited = invoiceCreditedTotal(invoice);
+    const { auth } = usePage<{ auth: { permissions: string[] } }>().props;
+    const canCredit = (invoice.status === 'sent' || invoice.status === 'overdue') && auth.permissions.includes('invoices.manage');
 
     const isForeignCurrency = invoice.currency.trim().toUpperCase() !== 'EGP';
 
@@ -76,6 +79,11 @@ export default function InvoicesShow({ invoice }: Props) {
                                 </Button>
                                 <Button onClick={send}>Send Invoice</Button>
                             </>
+                        )}
+                        {canCredit && (
+                            <Link href={route('invoices.credit-notes.create', invoice.id)}>
+                                <Button variant="outline">Credit note</Button>
+                            </Link>
                         )}
                         {invoice.status === 'sent' && (
                             <Button onClick={() => setShowPaymentForm(true)}>Record Payment</Button>
@@ -188,6 +196,26 @@ export default function InvoicesShow({ invoice }: Props) {
                                 <MoneyDisplay amount={total} currency={invoice.currency} />
                             </Table.Cell>
                         </Table.Row>
+                        {(invoice.credit_notes ?? []).map((note) => (
+                            <Table.Row key={`credit-${note.id}`}>
+                                <Table.Cell className="ps-3" colSpan={5}>
+                                    <Link href={route('credit-notes.show', note.id)}>Credit note {note.credit_note_number}</Link> · {formatDate(note.issue_date)}
+                                </Table.Cell>
+                                <Table.Cell className="text-end pe-3" label="Credited">
+                                    <MoneyDisplay amount={-parseFloat(note.total)} currency={invoice.currency} />
+                                </Table.Cell>
+                            </Table.Row>
+                        ))}
+                        {credited > 0 && (
+                            <Table.Row style={{ fontWeight: 600 }}>
+                                <Table.Cell className="ps-3" colSpan={5}>
+                                    Total after credit notes
+                                </Table.Cell>
+                                <Table.Cell className="text-end pe-3" label="After credit notes">
+                                    <MoneyDisplay amount={total - credited} currency={invoice.currency} />
+                                </Table.Cell>
+                            </Table.Row>
+                        )}
                     </tbody>
                 </Table>
             </Card>

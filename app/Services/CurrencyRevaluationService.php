@@ -90,6 +90,7 @@ class CurrencyRevaluationService
             // Worked out again under a lock: another run may have just posted it.
             $row = DB::transaction(function () use ($invoice, $base, $fxGainLossAccountId, $asOfDate) {
                 $invoice->lockAndRefresh();
+                $invoice->load('creditNotes');
                 $row = in_array($invoice->status->value, ['sent', 'overdue'], true) ? $this->computeRow($invoice, $base, $asOfDate) : null;
 
                 if ($row !== null) {
@@ -133,7 +134,7 @@ class CurrencyRevaluationService
             return null;
         }
 
-        $foreignAmount = $invoice->total();
+        $foreignAmount = $invoice->netTotal();
         $oldRate = $invoice->bookedExchangeRate();
         $oldBase = round($foreignAmount * $oldRate, 2);
         $newBase = round($foreignAmount * $newRate, 2);
