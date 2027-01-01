@@ -201,6 +201,27 @@ export default function JournalsIndex({ entries, filters, authorOptions, viewing
                         </tbody>
                     </Table>
                 )}
+
+                {entries.total > 0 && (
+                    <div className="pagination">
+                        <span>
+                            Showing {(entries.current_page - 1) * entries.per_page + 1}–
+                            {Math.min(entries.current_page * entries.per_page, entries.total)} of {entries.total} entries
+                        </span>
+                        <div>
+                            {entries.links.map((link, index) => (
+                                <Link
+                                    key={index}
+                                    href={link.url ?? '#'}
+                                    preserveState
+                                    className={`${link.active ? 'active' : ''} ${link.url ? '' : 'disabled'}`}
+                                >
+                                    <span dangerouslySetInnerHTML={{ __html: link.label }} />
+                                </Link>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </Card>
 
             <ImportModal
