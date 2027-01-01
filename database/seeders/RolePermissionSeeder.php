@@ -25,6 +25,7 @@ class RolePermissionSeeder extends Seeder
         'journals.view',
         'journals.create',
         'journals.post',
+        'periods.lock',
         'clients.view',
         'clients.manage',
         'vendors.view',

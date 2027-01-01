@@ -51,22 +51,25 @@ class AccountService
 
     public function create(CreateAccountData $data, int $createdBy): Account
     {
-        $account = $this->accounts->create([
-            'tenant_id' => app(TenantContext::class)->id(),
-            'code' => $data->code,
-            'name' => $data->name,
-            'type' => $data->type,
-            'normal_balance' => $data->normalBalance,
-            'currency' => $data->currency,
-            'parent_id' => $data->parentId,
-            'is_active' => $data->isActive,
-        ]);
+        // All or nothing: a refused opening balance (e.g. a closed period) must not leave the account behind.
+        return DB::transaction(function () use ($data, $createdBy) {
+            $account = $this->accounts->create([
+                'tenant_id' => app(TenantContext::class)->id(),
+                'code' => $data->code,
+                'name' => $data->name,
+                'type' => $data->type,
+                'normal_balance' => $data->normalBalance,
+                'currency' => $data->currency,
+                'parent_id' => $data->parentId,
+                'is_active' => $data->isActive,
+            ]);
 
-        if ($data->openingBalance !== null && round($data->openingBalance, 2) !== 0.0) {
-            $this->postOpeningBalance($account, $data->openingBalance, $createdBy);
-        }
+            if ($data->openingBalance !== null && round($data->openingBalance, 2) !== 0.0) {
+                $this->postOpeningBalance($account, $data->openingBalance, $createdBy);
+            }
 
-        return $account;
+            return $account;
+        });
     }
 
     /**

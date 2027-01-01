@@ -19,6 +19,7 @@ use App\Repositories\Contracts\JournalImportRepositoryInterface;
 use App\Repositories\Contracts\JournalRepositoryInterface;
 use App\Repositories\Contracts\PaymentAccountRepositoryInterface;
 use App\Repositories\Contracts\PayrollRunRepositoryInterface;
+use App\Repositories\Contracts\PeriodLockRepositoryInterface;
 use App\Repositories\Contracts\PurchaseOrderRepositoryInterface;
 use App\Repositories\Contracts\ReceiptBookRepositoryInterface;
 use App\Repositories\Contracts\ReceivedPaymentRepositoryInterface;
@@ -41,6 +42,7 @@ use App\Repositories\Eloquent\EloquentJournalImportRepository;
 use App\Repositories\Eloquent\EloquentJournalRepository;
 use App\Repositories\Eloquent\EloquentPaymentAccountRepository;
 use App\Repositories\Eloquent\EloquentPayrollRunRepository;
+use App\Repositories\Eloquent\EloquentPeriodLockRepository;
 use App\Repositories\Eloquent\EloquentPurchaseOrderRepository;
 use App\Repositories\Eloquent\EloquentReceiptBookRepository;
 use App\Repositories\Eloquent\EloquentReceivedPaymentRepository;
@@ -53,6 +55,7 @@ class RepositoryServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(AccountRepositoryInterface::class, EloquentAccountRepository::class);
+        $this->app->bind(PeriodLockRepositoryInterface::class, EloquentPeriodLockRepository::class);
         $this->app->scoped(JournalRepositoryInterface::class, EloquentJournalRepository::class);
         $this->app->scoped(JournalImportRepositoryInterface::class, EloquentJournalImportRepository::class);
         $this->app->bind(ClientRepositoryInterface::class, EloquentClientRepository::class);

@@ -7,6 +7,7 @@ use App\DTOs\CreateJournalEntryData;
 use App\DTOs\JournalLineData;
 use App\Enums\JournalSourceType;
 use App\Exceptions\DepreciationAlreadyPostedException;
+use App\Exceptions\PeriodLockedException;
 use App\Models\FixedAsset;
 use App\Models\JournalEntry;
 use App\Repositories\Contracts\FixedAssetRepositoryInterface;
@@ -132,6 +133,9 @@ class FixedAssetService
                 $this->postDepreciation($asset, $month, $createdBy);
 
                 return ['asset' => $asset, 'posted' => true, 'amount' => $asset->monthlyDepreciation(), 'message' => null];
+            } catch (PeriodLockedException $e) {
+                // The whole month is closed, not just this asset: don't report it as "skipped".
+                throw $e;
             } catch (RuntimeException $e) {
                 return ['asset' => $asset, 'posted' => false, 'amount' => 0.0, 'message' => $e->getMessage()];
             }

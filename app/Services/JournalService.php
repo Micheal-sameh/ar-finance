@@ -9,6 +9,7 @@ use App\Enums\CostCenterType;
 use App\Enums\JournalSourceType;
 use App\Exceptions\JournalImportException;
 use App\Exceptions\NonPostableAccountException;
+use App\Exceptions\PeriodLockedException;
 use App\Exceptions\UnbalancedJournalEntryException;
 use App\Models\Account;
 use App\Models\CostCenter;
@@ -34,6 +35,7 @@ class JournalService
         private readonly JournalRepositoryInterface $journals,
         private readonly AccountRepositoryInterface $accounts,
         private readonly CostCenterRepositoryInterface $costCenters,
+        private readonly PeriodLockService $periodLock,
     ) {}
 
     /**
@@ -71,6 +73,12 @@ class JournalService
 
         foreach ($groups as $key => $lines) {
             $entryErrors = $this->validateImportedEntry((string) $key, $lines, $accountsByCode, $parentIds, $centersByName, $baseCurrency);
+
+            try {
+                $this->periodLock->assertOpen($tenantId, $lines[0]['date']);
+            } catch (PeriodLockedException $e) {
+                $entryErrors[] = "Entry \"{$key}\" (row {$lines[0]['row']}): {$e->getMessage()}";
+            }
 
             if ($entryErrors !== []) {
                 array_push($errors, ...$entryErrors);
@@ -122,7 +130,7 @@ class JournalService
 
                 return count($entries);
             });
-        } catch (UnbalancedJournalEntryException|NonPostableAccountException $e) {
+        } catch (UnbalancedJournalEntryException|NonPostableAccountException|PeriodLockedException $e) {
             throw new JournalImportException([$e->getMessage()]);
         }
     }
@@ -230,9 +238,11 @@ class JournalService
      *
      * @throws UnbalancedJournalEntryException
      * @throws NonPostableAccountException
+     * @throws PeriodLockedException when the date is on or before the service's lock date
      */
     public function postJournalEntry(CreateJournalEntryData $data): JournalEntry
     {
+        $this->periodLock->assertOpen(app(TenantContext::class)->id(), $data->date);
         $this->assertBalanced($data);
         $this->assertPostable($data);
 

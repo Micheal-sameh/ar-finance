@@ -718,3 +718,11 @@ export interface ReceiptBookDetails {
     last_page: number;
     filters: { status: 'used' | 'unused' | null; search: string | null; from: string | null; to: string | null };
 }
+
+export interface PeriodLockChange {
+    id: number;
+    changed_at: string;
+    user: string | null;
+    from: string | null;
+    to: string | null;
+}

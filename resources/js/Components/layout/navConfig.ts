@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Vault, Gauge, HeartHandshake, Target, HandCoins, Boxes, BookOpen, BookText, Building2, Calendar, CircleDollarSign, ClipboardList, FileText, Globe, LandmarkIcon, ListTree, LayoutDashboard, PiggyBank, Receipt, ReceiptText, Percent, RefreshCw, Scale, ShieldCheck, Tags, TrendingUp, Truck, Undo2, Users, Users2, Waves, Workflow } from 'lucide-react';
+import { ArrowLeftRight, Vault, Gauge, HeartHandshake, Target, HandCoins, Boxes, BookOpen, BookText, Building2, Calendar, CircleDollarSign, ClipboardList, FileText, Globe, LandmarkIcon, ListTree, LayoutDashboard, Lock, PiggyBank, Receipt, ReceiptText, Percent, RefreshCw, Scale, ShieldCheck, Tags, TrendingUp, Truck, Undo2, Users, Users2, Waves, Workflow } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface NavConfigItem {
@@ -80,6 +80,7 @@ export const navConfig: NavConfigGroup[] = [
             { label: 'Budgets', routeName: 'budgets.index', icon: Target, permission: 'accounts.view' },
             { label: 'Fixed Assets', routeName: 'fixed-assets.index', icon: Boxes, permission: 'fixed_assets.view' },
             { label: 'Currency Revaluation', routeName: 'revaluation.index', icon: RefreshCw, permission: 'invoices.view' },
+            { label: 'Close Period', routeName: 'period-lock.show', icon: Lock, permission: 'periods.lock' },
         ],
     },
     {

@@ -25,6 +25,7 @@ use App\Http\Controllers\LoginController;
 use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PayrollRunController;
+use App\Http\Controllers\PeriodLockController;
 use App\Http\Controllers\Platform\DashboardController as PlatformDashboardController;
 use App\Http\Controllers\Platform\ReceiptBookController;
 use App\Http\Controllers\Platform\ReportController as PlatformReportController;
@@ -251,6 +252,9 @@ Route::middleware(['auth', 'active', 'tenant', 'throttle:240,1'])->group(functio
     Route::get('gl-mapping', [GlMappingController::class, 'index'])->name('gl-mapping.index');
     Route::put('gl-mapping', [GlMappingController::class, 'update'])->name('gl-mapping.update');
     Route::put('gl-mapping/payment-accounts', [GlMappingController::class, 'updatePaymentAccounts'])->name('gl-mapping.payment-accounts');
+
+    Route::get('period-lock', [PeriodLockController::class, 'show'])->name('period-lock.show');
+    Route::put('period-lock', [PeriodLockController::class, 'update'])->name('period-lock.update');
 
     Route::get('budgets', [BudgetController::class, 'index'])->name('budgets.index');
     Route::get('budgets/import-template', [BudgetController::class, 'importTemplate'])->name('budgets.import-template');

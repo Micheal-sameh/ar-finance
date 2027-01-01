@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\NonPostableAccountException;
+use App\Exceptions\PeriodLockedException;
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\EnsureTenantContext;
@@ -53,5 +54,14 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return back()->withErrors(['lines' => $e->getMessage()])->withInput();
+        });
+
+        // Net for the postings whose controller doesn't catch RuntimeException.
+        $exceptions->render(function (PeriodLockedException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->with('error', $e->getMessage())->withErrors(['date' => $e->getMessage()])->withInput();
         });
     })->create();

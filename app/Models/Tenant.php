@@ -26,6 +26,7 @@ class Tenant extends Model
         'is_active' => 'boolean',
         'is_treasury' => 'boolean',
         'modules' => 'array',
+        'lock_date' => 'date',
     ];
 
     protected static function booted(): void

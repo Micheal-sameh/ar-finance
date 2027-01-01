@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Exceptions\PeriodLockedException;
 use App\Services\FixedAssetService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Auth;
@@ -26,7 +27,13 @@ class PostMonthlyDepreciation extends Command
             return self::FAILURE;
         }
 
-        $results = $fixedAssets->runMonthlyDepreciationForAll($this->option('month'));
+        try {
+            $results = $fixedAssets->runMonthlyDepreciationForAll($this->option('month'));
+        } catch (PeriodLockedException $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
 
         $posted = 0;
         foreach ($results as $result) {
