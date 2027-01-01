@@ -21,4 +21,9 @@ class JournalEntryPolicy
     {
         return $user->can('journals.create');
     }
+
+    public function attach(User $user, JournalEntry $entry): bool
+    {
+        return $user->can('journals.create');
+    }
 }

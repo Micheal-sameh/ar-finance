@@ -10,6 +10,7 @@ use App\Http\Requests\Bills\MarkBillPaidRequest;
 use App\Http\Requests\Bills\PayBillsRequest;
 use App\Http\Requests\Bills\StoreBillRequest;
 use App\Models\Bill;
+use App\Services\AttachmentService;
 use App\Services\BillService;
 use App\Services\GlMappingService;
 use App\Services\VendorService;
@@ -62,12 +63,13 @@ class BillController extends Controller
         ]);
     }
 
-    public function show(Bill $bill): Response
+    public function show(Bill $bill, AttachmentService $attachments): Response
     {
         $this->authorize('view', $bill);
 
         return Inertia::render('Purchases/Bills/Show', [
             'bill' => $this->bills->find($bill->id),
+            'attachments' => $attachments->panel($bill),
         ]);
     }
 

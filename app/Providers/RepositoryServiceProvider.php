@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Repositories\Contracts\AccountRepositoryInterface;
+use App\Repositories\Contracts\AttachmentRepositoryInterface;
 use App\Repositories\Contracts\BankAccountRepositoryInterface;
 use App\Repositories\Contracts\BankTransactionRepositoryInterface;
 use App\Repositories\Contracts\BillRepositoryInterface;
@@ -25,6 +26,7 @@ use App\Repositories\Contracts\ReceivedPaymentRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Contracts\VendorRepositoryInterface;
 use App\Repositories\Eloquent\EloquentAccountRepository;
+use App\Repositories\Eloquent\EloquentAttachmentRepository;
 use App\Repositories\Eloquent\EloquentBankAccountRepository;
 use App\Repositories\Eloquent\EloquentBankTransactionRepository;
 use App\Repositories\Eloquent\EloquentBillRepository;
@@ -53,6 +55,7 @@ class RepositoryServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(AccountRepositoryInterface::class, EloquentAccountRepository::class);
+        $this->app->bind(AttachmentRepositoryInterface::class, EloquentAttachmentRepository::class);
         $this->app->scoped(JournalRepositoryInterface::class, EloquentJournalRepository::class);
         $this->app->scoped(JournalImportRepositoryInterface::class, EloquentJournalImportRepository::class);
         $this->app->bind(ClientRepositoryInterface::class, EloquentClientRepository::class);

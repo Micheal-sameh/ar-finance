@@ -1,18 +1,20 @@
 import { Head } from '@inertiajs/react';
 import { ForeignAmount } from '@/Components/finance/ForeignAmount';
+import { Attachments } from '@/Components/finance/Attachments';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
 import { Card } from '@/Components/ui/Card';
 import { Table } from '@/Components/ui/Table';
-import type { JournalEntry } from '@/types/finance';
+import type { AttachmentPanel, JournalEntry } from '@/types/finance';
 import { formatDate, formatDateTime } from '@/utils/finance';
 
 interface Props {
     entry: JournalEntry;
+    attachments: AttachmentPanel;
 }
 
-export default function JournalsShow({ entry }: Props) {
+export default function JournalsShow({ entry, attachments }: Props) {
     const totalDebit = entry.lines.reduce((sum, line) => sum + parseFloat(line.debit), 0);
     const totalCredit = entry.lines.reduce((sum, line) => sum + parseFloat(line.credit), 0);
 
@@ -91,6 +93,8 @@ export default function JournalsShow({ entry }: Props) {
                     </tbody>
                 </Table>
             </Card>
+
+            <Attachments attachments={attachments} uploadUrl={route('journals.attachments.store', entry.id)} />
         </>
     );
 }

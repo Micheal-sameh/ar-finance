@@ -718,3 +718,17 @@ export interface ReceiptBookDetails {
     last_page: number;
     filters: { status: 'used' | 'unused' | null; search: string | null; from: string | null; to: string | null };
 }
+
+export interface AttachmentFile {
+    id: number;
+    name: string;
+    size: number;
+    opens_in_browser: boolean;
+    uploaded_by: string | null;
+    created_at: string | null;
+}
+
+export interface AttachmentPanel {
+    canManage: boolean;
+    files: AttachmentFile[];
+}

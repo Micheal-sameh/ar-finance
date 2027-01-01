@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BankAccountController;
 use App\Http\Controllers\BankReconciliationController;
 use App\Http\Controllers\BankTransactionController;
@@ -259,6 +260,12 @@ Route::middleware(['auth', 'active', 'tenant', 'throttle:240,1'])->group(functio
     Route::get('budgets/{year}', [BudgetController::class, 'edit'])->whereNumber('year')->name('budgets.edit');
     Route::put('budgets/{year}', [BudgetController::class, 'update'])->whereNumber('year')->name('budgets.update');
     Route::delete('budgets/{year}', [BudgetController::class, 'destroy'])->whereNumber('year')->name('budgets.destroy');
+
+    Route::post('journals/{journal}/attachments', [AttachmentController::class, 'storeForJournal'])->name('journals.attachments.store');
+    Route::post('bills/{bill}/attachments', [AttachmentController::class, 'storeForBill'])->name('bills.attachments.store');
+    Route::post('expenses/{expense}/attachments', [AttachmentController::class, 'storeForExpense'])->name('expenses.attachments.store');
+    Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
+    Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
 
     Route::prefix('reports')->name('reports.')->group(function () {
         Route::get('trial-balance', [ReportController::class, 'trialBalance'])->name('trial-balance');

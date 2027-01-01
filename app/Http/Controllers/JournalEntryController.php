@@ -7,6 +7,7 @@ use App\Http\Controllers\Concerns\ExportsExcel;
 use App\Http\Requests\Journals\StoreJournalEntryRequest;
 use App\Models\JournalEntry;
 use App\Models\User;
+use App\Services\AttachmentService;
 use App\Services\ExchangeRateService;
 use App\Services\JournalImportService;
 use App\Services\JournalService;
@@ -92,12 +93,13 @@ class JournalEntryController extends Controller
         return response()->json(['rate' => $rates->rateFor($data['currency'], $data['date'])]);
     }
 
-    public function show(JournalEntry $journal): Response
+    public function show(JournalEntry $journal, AttachmentService $attachments): Response
     {
         $this->authorize('view', $journal);
 
         return Inertia::render('Accounting/Journals/Show', [
             'entry' => $this->journals->find($journal->id),
+            'attachments' => $attachments->panel($journal),
         ]);
     }
 

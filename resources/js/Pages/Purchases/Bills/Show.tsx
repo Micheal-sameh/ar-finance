@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { AccountPicker } from '@/Components/finance/AccountPicker';
+import { Attachments } from '@/Components/finance/Attachments';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
@@ -11,18 +12,19 @@ import { ExportButton } from '@/Components/ui/ExportButton';
 import { Input } from '@/Components/ui/Input';
 import { InfoTip } from '@/Components/ui/InfoTip';
 import { Table } from '@/Components/ui/Table';
-import type { Bill } from '@/types/finance';
+import type { AttachmentPanel, Bill } from '@/types/finance';
 import { billAmountPaid, billBalanceDue, billIsPayable, billStatusLabel, billStatusVariant, formatDate } from '@/utils/finance';
 
 interface Props {
     bill: Bill;
+    attachments: AttachmentPanel;
 }
 
 function lineTotal(line: Bill['lines'][number]): number {
     return parseFloat(line.quantity) * parseFloat(line.unit_price) * (1 + parseFloat(line.tax_rate) / 100);
 }
 
-export default function BillsShow({ bill }: Props) {
+export default function BillsShow({ bill, attachments }: Props) {
     const confirm = useConfirm();
     const [showPaymentForm, setShowPaymentForm] = useState(false);
     const total = bill.lines.reduce((sum, line) => sum + lineTotal(line), 0);
@@ -247,6 +249,8 @@ export default function BillsShow({ bill }: Props) {
                     </Table>
                 </Card>
             )}
+
+            <Attachments attachments={attachments} uploadUrl={route('bills.attachments.store', bill.id)} />
         </>
     );
 }
