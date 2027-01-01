@@ -96,8 +96,8 @@ class RecurringJournalService
         $lines = $this->checkedLines($data, $template->created_by);
         $attributes = [...$this->attributes($data), 'last_error' => null];
 
-        // Only a new date moves the anchor: 28 February of a "31st" schedule must stay a 31st.
-        if ($data->nextDueDate !== $template->next_due_date->toDateString()) {
+        // Only a new schedule moves the anchor: 28 February of a "31st" schedule must stay a 31st.
+        if ($data->nextDueDate !== $template->next_due_date->toDateString() || $data->frequency !== $template->frequency) {
             $attributes['anchor_date'] = $data->nextDueDate;
         }
 

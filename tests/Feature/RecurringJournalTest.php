@@ -242,7 +242,7 @@ class RecurringJournalTest extends TestCase
         $this->assertSame(0, RecurringJournal::count());
     }
 
-    public function test_editing_keeps_the_monthly_day_unless_the_date_is_changed(): void
+    public function test_editing_keeps_the_monthly_day_unless_the_schedule_is_changed(): void
     {
         $template = $this->makeTemplate($this->books, '2026-01-31');
         $this->travelTo('2026-02-01 10:00:00');
@@ -259,6 +259,10 @@ class RecurringJournalTest extends TestCase
         $this->assertCount(2, $template->lines);
 
         $update(['next_due_date' => '2026-01-31'])->assertSessionHasErrors('next_due_date');
+
+        // Another frequency counts from the date shown, not from the old first date.
+        $update(['frequency' => 'yearly'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-02-28', $template->refresh()->anchor_date->toDateString());
 
         $update(['next_due_date' => '2026-04-15'])->assertSessionHasNoErrors();
         $this->assertSame('2026-04-15', $template->refresh()->anchor_date->toDateString());
