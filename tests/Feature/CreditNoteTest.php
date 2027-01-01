@@ -153,6 +153,8 @@ class CreditNoteTest extends TestCase
         $this->assertDatabaseCount('credit_notes', 0);
 
         $this->credit($invoice, [10], ['credit_note_number' => 'CN-X'])->assertSessionHas('success');
+        // The same content within a minute is answered by the idempotency guard instead.
+        $this->travel(61)->seconds();
         $this->credit($invoice, [10], ['credit_note_number' => 'CN-X'])->assertSessionHasErrors('credit_note_number');
     }
 

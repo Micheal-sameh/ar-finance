@@ -288,6 +288,8 @@ class BookingTest extends TestCase
         $this->actingAs($admin)->post(route('booking-types.store'), ['name' => 'Holy Mass'])->assertSessionHasNoErrors();
         $type = BookingType::where('name', 'Holy Mass')->firstOrFail();
 
+        // The same content within a minute is answered by the idempotency guard instead.
+        $this->travel(61)->seconds();
         $this->actingAs($admin)->post(route('booking-types.store'), ['name' => 'Holy Mass'])->assertSessionHasErrors('name');
 
         $this->actingAs($admin)->put(route('booking-types.update', $type), ['name' => 'Sunday Mass'])->assertSessionHasNoErrors();

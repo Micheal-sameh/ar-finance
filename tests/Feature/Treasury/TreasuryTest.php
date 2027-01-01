@@ -671,6 +671,8 @@ class TreasuryTest extends TestCase
         $this->deposit(1000);
         $this->requestAs($this->churchAdmin, 'withdrawal', 700)->assertSessionHas('success');
         $first = TreasuryTransfer::query()->latest('id')->first();
+        // The same content within a minute is answered by the idempotency guard instead.
+        $this->travel(61)->seconds();
         $this->requestAs($this->churchAdmin, 'withdrawal', 700)->assertSessionHas('success');
         $second = TreasuryTransfer::query()->latest('id')->first();
 

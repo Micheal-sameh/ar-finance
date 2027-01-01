@@ -3,6 +3,7 @@
 use App\Exceptions\NonPostableAccountException;
 use App\Exceptions\PeriodLockedException;
 use App\Http\Middleware\AddSecurityHeaders;
+use App\Http\Middleware\EnsureIdempotentRequest;
 use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\EnsureTenantContext;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'active' => EnsureUserIsActive::class,
             'tenant' => EnsureTenantContext::class,
             'module' => EnsureModuleEnabled::class,
+            'idempotent' => EnsureIdempotentRequest::class,
         ]);
 
         // Laravel's default Authenticate middleware redirects guests to

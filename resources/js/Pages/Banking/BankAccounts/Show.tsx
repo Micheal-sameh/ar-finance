@@ -5,6 +5,7 @@ import { AccountPicker } from '@/Components/finance/AccountPicker';
 import { MoneyDisplay } from '@/Components/finance/MoneyDisplay';
 import { PageHeader } from '@/Components/layout/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
+import { useWriting } from '@/hooks/useWriting';
 import { Button } from '@/Components/ui/Button';
 import { Card } from '@/Components/ui/Card';
 import { useConfirm } from '@/Components/ui/ConfirmProvider';
@@ -32,6 +33,7 @@ function lineAmount(line: { debit: string; credit: string }): number {
 }
 
 export default function BankAccountsShow({ bankAccount, transactions, unmatchedLines, suggestions, reconciliations, openingBalance, hasReconciliation, suggestedOpeningBalance, foreignCurrency }: Props) {
+    const writing = useWriting();
     const confirm = useConfirm();
     const [activeRow, setActiveRow] = useState<number | null>(null);
     const [mode, setMode] = useState<'match' | 'create'>('match');
@@ -328,6 +330,7 @@ export default function BankAccountsShow({ bankAccount, transactions, unmatchedL
                                                 type="button"
                                                 className="btn btn-sm p-1"
                                                 style={{ color: 'var(--af-label)' }}
+                                                disabled={writing}
                                                 onClick={() => unmatch(transaction.id)}
                                                 aria-label="Unmatch"
                                             >
@@ -340,6 +343,7 @@ export default function BankAccountsShow({ bankAccount, transactions, unmatchedL
                                                         type="button"
                                                         className="btn btn-sm p-1"
                                                         style={{ color: 'var(--af-success)' }}
+                                                        disabled={writing}
                                                         onClick={() =>
                                                             router.post(route('bank-transactions.match', transaction.id), {
                                                                 journal_line_id: suggestionByTransaction.get(transaction.id)!.journal_line_id,

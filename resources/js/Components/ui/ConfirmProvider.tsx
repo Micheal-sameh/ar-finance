@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { isWriting, useWriting } from '@/hooks/useWriting';
 import { Button } from './Button';
 import { Modal } from './Modal';
 
@@ -23,16 +24,46 @@ const ConfirmContext = createContext<ConfirmFn | null>(null);
 export function ConfirmProvider({ children }: { children: ReactNode }) {
     const [pending, setPending] = useState<PendingConfirm | null>(null);
 
+    // Confirmed, and the dialog stays up until whatever it started is saved.
+    const [confirmed, setConfirmed] = useState(false);
+    const writing = useWriting();
+
     const confirm = useCallback<ConfirmFn>((message, options = {}) => {
         return new Promise<boolean>((resolve) => {
+            setConfirmed(false);
             setPending({ message, options, resolve });
         });
     }, []);
 
     function settle(result: boolean) {
+        if (confirmed) {
+            return;
+        }
+
         pending?.resolve(result);
-        setPending(null);
+
+        if (result) {
+            setConfirmed(true);
+        } else {
+            setPending(null);
+        }
     }
+
+    useEffect(() => {
+        if (!confirmed) {
+            return;
+        }
+
+        // A tick later, the caller has had its chance to start the request.
+        const timer = setTimeout(() => {
+            if (!isWriting()) {
+                setPending(null);
+                setConfirmed(false);
+            }
+        }, 0);
+
+        return () => clearTimeout(timer);
+    }, [confirmed, writing]);
 
     return (
         <ConfirmContext.Provider value={confirm}>
@@ -50,6 +81,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                             variant={pending?.options.variant === 'primary' ? 'primary' : 'danger'}
                             size="sm"
                             onClick={() => settle(true)}
+                            disabled={confirmed}
+                            loading={confirmed}
                         >
                             {pending?.options.confirmLabel ?? 'Confirm'}
                         </Button>

@@ -26,6 +26,11 @@ class BankTransactionMatchException extends RuntimeException
         return new self("This transaction is dated on or before the last reconciled statement ({$date}) and can no longer be matched.");
     }
 
+    public static function lineAlreadyMatched(): self
+    {
+        return new self('That journal line is already matched to another transaction.');
+    }
+
     public static function alreadyMatched(): self
     {
         return new self('This transaction is already matched — unmatch it first.');

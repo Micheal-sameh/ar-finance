@@ -1,4 +1,5 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useId, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useWriting } from '@/hooks/useWriting';
 
 export type ButtonVariant = 'primary' | 'outline' | 'danger' | 'ghost';
 export type ButtonSize = 'sm' | 'md';
@@ -39,32 +40,47 @@ const sizeStyles: Record<ButtonSize, React.CSSProperties> = {
     md: { padding: '0 13px', height: '36px', fontSize: '12.5px' },
 };
 
+/** The button pressed last: it is the one that shows progress while its write runs. */
+let lastPressed = '';
+
 /**
  * Domain-agnostic button. Colors resolve from theme.ts / CSS variables via
  * `variant`, never hardcoded per call site.
+ *
+ * Every button is disabled while a write is on its way, so nothing can be
+ * submitted twice and no second action started on top of the first.
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-    ({ variant = 'primary', size = 'md', loading = false, leadingIcon, disabled, className = '', style, children, ...rest }, ref) => {
+    ({ variant = 'primary', size = 'md', loading = false, leadingIcon, disabled, className = '', style, children, onClick, ...rest }, ref) => {
+        const id = useId();
+        const writing = useWriting();
+        const busy = loading || (writing && lastPressed === id);
+        const blocked = disabled || loading || writing;
+
         return (
             <button
                 ref={ref}
-                disabled={disabled || loading}
+                disabled={blocked}
+                onClick={(event) => {
+                    lastPressed = id;
+                    onClick?.(event);
+                }}
                 className={`btn d-inline-flex align-items-center gap-2 fw-semibold ${className}`}
                 style={{
                     borderRadius: 'var(--af-radius-sm)',
                     border: '1px solid',
                     lineHeight: 1.2,
-                    opacity: disabled || loading ? 0.6 : 1,
+                    opacity: blocked ? 0.6 : 1,
                     ...variantStyles[variant],
                     ...sizeStyles[size],
                     ...style,
                 }}
                 {...rest}
             >
-                {loading && (
+                {busy && (
                     <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
                 )}
-                {!loading && leadingIcon}
+                {!busy && leadingIcon}
                 {children}
             </button>
         );

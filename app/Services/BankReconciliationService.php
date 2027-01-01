@@ -61,14 +61,21 @@ class BankReconciliationService
             }
         }
 
-        $new = $this->withoutAlreadyImported($bankAccount, $rows);
+        $new = DB::transaction(function () use ($bankAccount, $rows) {
+            // Two uploads at once would each find the rows missing and store them twice.
+            BankAccount::query()->whereKey($bankAccount->id)->lockForUpdate()->first();
 
-        $this->bankTransactions->createMany($bankAccount->id, array_map(fn (BankTransactionRowData $row) => [
-            'tenant_id' => $bankAccount->tenant_id,
-            'date' => $row->date,
-            'description' => $row->description,
-            'amount' => $row->amount,
-        ], $new));
+            $new = $this->withoutAlreadyImported($bankAccount, $rows);
+
+            $this->bankTransactions->createMany($bankAccount->id, array_map(fn (BankTransactionRowData $row) => [
+                'tenant_id' => $bankAccount->tenant_id,
+                'date' => $row->date,
+                'description' => $row->description,
+                'amount' => $row->amount,
+            ], $new));
+
+            return $new;
+        });
 
         return ['imported' => count($new), 'skipped' => count($rows) - count($new)];
     }
@@ -78,8 +85,24 @@ class BankReconciliationService
      */
     public function match(BankTransaction $bankTransaction, JournalLine $journalLine): BankTransaction
     {
+        return DB::transaction(fn () => $this->matchLocked($bankTransaction, $journalLine));
+    }
+
+    /**
+     * @throws BankTransactionMatchException
+     */
+    private function matchLocked(BankTransaction $bankTransaction, JournalLine $journalLine): BankTransaction
+    {
+        // The line is locked too: two statement lines must not claim the same one.
+        JournalLine::query()->whereKey($journalLine->id)->lockForUpdate()->first();
+        $bankTransaction->lockAndRefresh();
+
         if ($bankTransaction->isMatched()) {
             throw BankTransactionMatchException::alreadyMatched();
+        }
+
+        if (BankTransaction::query()->where('matched_journal_line_id', $journalLine->id)->exists()) {
+            throw BankTransactionMatchException::lineAlreadyMatched();
         }
 
         $this->assertPeriodOpen($bankTransaction);
@@ -106,11 +129,16 @@ class BankReconciliationService
      */
     public function unmatch(BankTransaction $bankTransaction): BankTransaction
     {
-        if ($bankTransaction->isReconciled()) {
-            throw BankTransactionMatchException::reconciled();
-        }
+        return DB::transaction(function () use ($bankTransaction) {
+            // A reconciliation may have been finished since this copy was loaded.
+            $bankTransaction->lockAndRefresh();
 
-        return $this->bankTransactions->unmatch($bankTransaction);
+            if ($bankTransaction->isReconciled()) {
+                throw BankTransactionMatchException::reconciled();
+            }
+
+            return $this->bankTransactions->unmatch($bankTransaction);
+        });
     }
 
     /**

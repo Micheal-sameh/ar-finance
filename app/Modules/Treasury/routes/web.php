@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 // Treasury is an optional module: `module:treasury` answers 404 unless it has
 // been switched on for the tenant (the treasury tenant and every tenant that
 // deposits with it).
-Route::middleware(['auth', 'active', 'tenant', 'module:treasury', 'throttle:240,1'])->prefix('treasury')->name('treasury.')->group(function () {
+Route::middleware(['auth', 'active', 'tenant', 'module:treasury', 'throttle:240,1', 'idempotent'])->prefix('treasury')->name('treasury.')->group(function () {
     Route::get('/', [TreasuryController::class, 'index'])->name('index');
     Route::post('requests', [TreasuryController::class, 'request'])->name('request');
     Route::post('fund', [TreasuryController::class, 'fund'])->name('fund');

@@ -19,7 +19,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('bookings/calendar', [BookingController::class, 'calendar'])->name('bookings.calendar');
 });
 
-Route::middleware(['auth', 'active', 'tenant'])->group(function () {
+Route::middleware(['auth', 'active', 'tenant', 'idempotent'])->group(function () {
     Route::resource('bookable-items', BookableItemController::class)->only(['store', 'update', 'destroy']);
 
     Route::resource('booking-types', BookingTypeController::class)->only(['store', 'update', 'destroy']);

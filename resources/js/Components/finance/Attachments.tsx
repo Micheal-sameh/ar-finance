@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Camera, Download, FileText, Image as ImageIcon, Paperclip, Trash2 } from 'lucide-react';
 import { type ChangeEvent, useRef, useState } from 'react';
 import { Button } from '@/Components/ui/Button';
+import { useWriting } from '@/hooks/useWriting';
 import { Card } from '@/Components/ui/Card';
 import { useConfirm } from '@/Components/ui/ConfirmProvider';
 import { InfoTip } from '@/Components/ui/InfoTip';
@@ -27,6 +28,7 @@ function formatSize(bytes: number): string {
  */
 export function Attachments({ attachments, uploadUrl, className = 'mt-3' }: Props) {
     const confirm = useConfirm();
+    const writing = useWriting();
     const cameraRef = useRef<HTMLInputElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
@@ -145,6 +147,7 @@ export function Attachments({ attachments, uploadUrl, className = 'mt-3' }: Prop
                                         type="button"
                                         className="btn btn-sm p-2"
                                         style={{ color: 'var(--af-danger)' }}
+                                        disabled={writing}
                                         onClick={() => remove(file)}
                                         aria-label={`Remove ${file.name}`}
                                     >

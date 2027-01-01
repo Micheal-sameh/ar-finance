@@ -7,7 +7,8 @@ import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
 import { ConfirmProvider } from '@/Components/ui/ConfirmProvider';
 import { AppLayout } from '@/Layouts/AppLayout';
-import { setApiTenant } from '@/lib/api';
+import api, { setApiTenant } from '@/lib/api';
+import { installIdempotencyKeys } from '@/lib/idempotency';
 import '@/lib/pwaInstall';
 
 declare global {
@@ -19,6 +20,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     });
 }
+
+// Inertia visits go through the default axios instance; lookups go through `api`.
+installIdempotencyKeys();
+installIdempotencyKeys(api);
 
 const appName = import.meta.env.VITE_APP_NAME || 'Avarewase Finance';
 

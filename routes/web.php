@@ -92,7 +92,7 @@ Route::post('logout', LogoutController::class)->middleware(['auth', 'throttle:24
 // Platform Admin area: cross-tenant dashboard/reports and tenant
 // management. Deliberately outside the `tenant` middleware below — a
 // Platform Admin reaches these precisely when they have no active tenant.
-Route::middleware(['auth', 'active', 'permission:platform.access', 'throttle:240,1'])->prefix('platform')->name('platform.')->group(function () {
+Route::middleware(['auth', 'active', 'permission:platform.access', 'throttle:240,1', 'idempotent'])->prefix('platform')->name('platform.')->group(function () {
     Route::get('/', PlatformDashboardController::class)->name('dashboard');
 
     Route::post('tenants/{tenant}/switch', [SwitchTenantController::class, 'switch'])->name('switch-tenant');
@@ -131,7 +131,7 @@ Route::middleware(['auth', 'active', 'permission:platform.access', 'throttle:240
 // group behaves identically to the gated one below for them. Every other
 // action (create/update/destroy/...) stays behind `tenant`, since those
 // require impersonating a specific tenant.
-Route::middleware(['auth', 'active'])->group(function () {
+Route::middleware(['auth', 'active', 'idempotent'])->group(function () {
     Route::post('tenants/{tenant}/switch', TenantSwitchController::class)->name('tenant.switch');
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
     Route::get('accounts/options', [AccountController::class, 'options'])->name('accounts.options');
@@ -157,7 +157,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('reports/general-ledger/export', [ReportController::class, 'generalLedgerExport'])->name('reports.general-ledger.export');
 });
 
-Route::middleware(['auth', 'active', 'tenant', 'throttle:240,1'])->group(function () {
+Route::middleware(['auth', 'active', 'tenant', 'throttle:240,1', 'idempotent'])->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
 
     Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');

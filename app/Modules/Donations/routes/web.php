@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 
 // Donations is an optional module: `module:donations` answers 404 unless a
 // Platform Admin or Portal Manager has switched it on for the tenant.
-Route::middleware(['auth', 'active', 'tenant', 'module:donations', 'throttle:240,1'])->group(function () {
+Route::middleware(['auth', 'active', 'tenant', 'module:donations', 'throttle:240,1', 'idempotent'])->group(function () {
     Route::get('donations', [DonationController::class, 'index'])->name('donations.index');
     Route::post('donations', [DonationController::class, 'store'])->name('donations.store');
     Route::get('donations/cancel-requests', [DonationController::class, 'cancelRequests'])->name('donations.cancel-requests');

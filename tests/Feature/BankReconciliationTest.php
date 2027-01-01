@@ -469,4 +469,31 @@ class BankReconciliationTest extends TestCase
 
         $this->assertEquals(1000, BankReconciliation::firstOrFail()->opening_balance);
     }
+
+    public function test_a_second_match_is_refused_for_the_transaction_and_for_the_line(): void
+    {
+        $entry = $this->postManualEntry('2026-01-10', [
+            ['accountId' => $this->bankGlAccount->id, 'debit' => 500, 'credit' => 0],
+            ['accountId' => $this->revenue->id, 'debit' => 0, 'credit' => 500],
+        ]);
+        $line = $entry->lines()->where('account_id', $this->bankGlAccount->id)->firstOrFail();
+
+        [$first, $second] = array_map(fn (string $description) => BankTransaction::create([
+            'tenant_id' => $this->tenant->id,
+            'bank_account_id' => $this->bankAccount->id,
+            'date' => '2026-01-10',
+            'description' => $description,
+            'amount' => 500,
+        ]), ['First', 'Second']);
+
+        $match = fn (BankTransaction $transaction) => $this->actingAs($this->user)
+            ->post(route('bank-transactions.match', $transaction->id), ['journal_line_id' => $line->id]);
+
+        $match($first)->assertSessionHasNoErrors();
+        $match($first)->assertSessionHas('error', 'This transaction is already matched — unmatch it first.');
+        $match($second)->assertSessionHas('error', 'That journal line is already matched to another transaction.');
+
+        $this->assertSame($line->id, $first->fresh()->matched_journal_line_id);
+        $this->assertNull($second->fresh()->matched_journal_line_id);
+    }
 }
